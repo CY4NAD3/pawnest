@@ -1,4 +1,3 @@
-
 <?php
 $errors = [];
 
@@ -45,16 +44,28 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $errors[] = "Password is required.";
     }
 
-
     if (count($errors) == 0) 
     {
-        header(
-            "Location: login_success.php?role=" .
-            urlencode($role) .
-            "&email=" .
-            urlencode($email)
-        );
-        exit();
+        if ($role == "customer") 
+        {
+            header("Location: customer.php");
+            exit();
+        } 
+       elseif ($role == "seller") 
+        {
+            header("Location: sellerDashboard.php");
+            exit();
+        } 
+        elseif ($role == "admin") 
+        {
+            header("Location: admin.php");
+            exit();
+        } 
+        elseif ($role == "rider") 
+        {
+            header("Location: rider.php");
+            exit();
+        }
     }
 }
 
