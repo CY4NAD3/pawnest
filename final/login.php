@@ -3,18 +3,18 @@
     <head>
         <meta charset = "UTF-8">
         <title>PawNest-Login</title>
-        <link rel="icon" href="PawNest_Assets/favicon/favicon.svg" type="image/svg+xml">
-        <link rel = "stylesheet" href = "css\login_register.css">
+        <link rel="icon" href="../mid/PawNest_Assets/favicon/favicon.svg" type="image/svg+xml">
+        <link rel = "stylesheet" href = "final\css\login_register.css">
     </head>
     <body class = "container">
         <div class = "welcomeSection">
 
             <div class = "logo">
-                <img src = "PawNest_Assets\logo\logo-horizontal-white.png" alt ="PawNest Logo">
+                <img src = "../mid/PawNest_Assets/logo/logo-horizontal-white.png" alt ="PawNest Logo">
             </div>
 
             <div class = "heroDog">
-                <img src = "PawNest_Assets\mascots\hero-dog-and-cat.png" alt = "Dog and Cat">
+                <img src = "..\mid\PawNest_Assets\mascots\hero-dog-and-cat.png" alt = "Dog and Cat">
             </div>
 
             <div class = "welcomeText">
@@ -28,6 +28,8 @@
 
                 <h1>Log in or sign up</h1>
                 <p class = " subtitle">Choose how you want to use PawNest</p>
+
+                <form action="login_process.php" method="POST" id="login_form"  novalidate>
 
                 <div class = "userRole">
 
@@ -47,8 +49,6 @@
 
                 <span class ="error" id="roleError"></span>
 
-
-                <form action="dashboard.html" method="get" id="login_form"  novalidate>
                     <div class="form-group">
                         <label for="email">Email</label>
                         <input type="text" id="email" name="email" placeholder="you@email.com"required>
@@ -62,7 +62,7 @@
                     </div>
 
                     <div class="form-row">
-                        <a href="forgotPassword.html">Forgot password?</a>
+                        <a href="forgotPassword.php">Forgot password?</a>
                     </div>
 
                     <button type="submit" class="btn">Log in </button>
@@ -70,14 +70,14 @@
                      <div class="register-section">
                          <p>
                              New here?
-                             <a href="register.html">Create an account</a>
+                             <a href="register.php">Create an account</a>
                          </p>
                      </div>
                 </form>
             </div>
         </div>
 
-        <script src="js\login.js"></script>
+        <script src="..\mid\js\login.js"></script>
 
     </body>
 </html>

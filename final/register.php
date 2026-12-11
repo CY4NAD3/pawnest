@@ -2,18 +2,19 @@
 <html lang = "en">
     <head>
         <meta charset = "UTF-8">
-        <title>PawNest-Login</title>
-        <link rel = "stylesheet" href = "css\login_register.css">
+        <title>PawNest-Register</title>
+        <link rel="icon" href="../mid/PawNest_Assets/favicon/favicon.svg" type="image/svg+xml">
+        <link rel="stylesheet" href="final\css\login_register.css">
     </head>
     <body class = "container">
         <div class = "welcomeSection">
 
             <div class = "logo">
-                <img src = "PawNest_Assets\logo\logo-horizontal-white.png" alt ="PawNest Logo">
+                <img src = "..\mid\PawNest_Assets\logo\logo-horizontal-white.png" alt ="PawNest Logo">
             </div>
 
             <div class = "heroDog">
-                <img src = "PawNest_Assets\mascots\hero-dog-and-cat.png" alt = "Dog and Cat">
+                <img src = "..\mid\PawNest_Assets\mascots\hero-dog-and-cat.png" alt = "Dog and Cat">
             </div>
             
             <div class = "welcomeText">
@@ -27,11 +28,11 @@
 
                 <h1>Create an account</h1>
                 <p class = " subtitle">Fill in your details to join PawNest</p>
-                <form id="registerForm" novalidate>
+                <form action="register_process.php" method="POST" id="registerForm" novalidate>
 
                     <div class="form-group">
                         <label for="name">Full Name</label>
-                        <input type="text" id="name" placeholder="Enter your full name">
+                        <input type="text" id="name" name="name" placeholder="Enter your full name">
                         <span class="error" id="nameError"></span>
                     </div>                      
 
@@ -82,7 +83,7 @@
                     <div class="register-section">
                         <p>
                             Already have an account?
-                            <a href="Login.html">Log in</a>
+                            <a href="login.php">Log in</a>
                         </p>
                     </div>
 
@@ -90,6 +91,6 @@
             </div>
         </div>
 
-        <script src="js\register.js"></script>
+        <script src="..\mid\js\register.js"></script>
     </body>
 </html>                

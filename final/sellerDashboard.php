@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <title>PawNest Seller Dashboard</title>
 
-    <link rel="icon" href="../pawnest_mid/PawNest_Assets/favicon/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="../pawnest_mid/css/sellerDashboard.css">
+    <link rel="icon" href="../mid/PawNest_Assets/favicon/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="final\css\sellerDashboard.css">
 </head>
 
 <body>
@@ -13,7 +13,7 @@
 
         <div class="sidebar">
             <div class="logo">
-                <img src="../pawnest_mid/PawNest_Assets/mascots/dog-golden.png" alt="PawNest Logo">
+                <img src="../mid/PawNest_Assets/mascots/dog-golden.png" alt="PawNest Logo">
                 <h2>PawNest</h2>
             </div>
 
@@ -255,7 +255,7 @@
         </div>
     </div>
 
-    <script src="../pawnest_mid/js/sellerDashboard.js"></script>
+    <script src="../mid/js/sellerDashboard.js"></script>
 
 </body>
 </html>
