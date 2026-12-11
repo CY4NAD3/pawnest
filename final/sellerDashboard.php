@@ -5,7 +5,7 @@
     <title>PawNest Seller Dashboard</title>
 
     <link rel="icon" href="../mid/PawNest_Assets/favicon/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="css/sellerDashboard.css">
+    <link rel="stylesheet" href="final\css\sellerDashboard.css">
 </head>
 
 <body>

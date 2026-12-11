@@ -4,7 +4,7 @@
         <meta charset = "UTF-8">
         <title>PawNest-Login</title>
         <link rel="icon" href="../mid/PawNest_Assets/favicon/favicon.svg" type="image/svg+xml">
-        <link rel = "stylesheet" href = "css\login_register.css">
+        <link rel = "stylesheet" href = "final\css\login_register.css">
     </head>
     <body class = "container">
         <div class = "welcomeSection">
