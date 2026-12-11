@@ -18,7 +18,7 @@ const ageButtons = document.querySelectorAll('.age-btn');
 const addButtons = document.querySelectorAll('.add-btn');
 const cards      = document.querySelectorAll('.card');
 
-//  Variables that remember things
+//  Variables that remember stuff
 let selectedAge = 'young';
 let cartItems = 0;
 let currentPage = 1;

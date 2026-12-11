@@ -70,7 +70,7 @@ form.addEventListener("submit", function(event){
 
     if (valid){
         alert("Login Successful!");
-       let selectedRole = document.querySelector('input[name="role"]:checked').value;
+        let selectedRole = document.querySelector('input[name="role"]:checked').value;
 
         if(selectedRole ==="seller"){
             window.location.href = "sellerDashboard.html";

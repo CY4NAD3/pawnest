@@ -474,3 +474,15 @@ tbody td strong {
 
 }
 
+
+/* ---- added for the final term ---- */
+.modal-content { max-height: 92vh; overflow-y: auto; }
+.status.rejected { background: #fde3e1; color: #b03a2e; }
+.status.ready, .status.picked_up, .status.out_for_delivery { background: #e3f0fb; color: #1f5f99; }
+.status.processing { background: #fff4d6; color: #8a6200; }
+.status.delivered { background: #e1f5e8; color: #1f7a3d; }
+.petOnly { display: none; }
+.hint { font-size: 12px; color: #64748b; margin: 8px 0 14px; }
+.logout-form { margin-top: 30px; padding: 0 20px; }
+.logout-form button { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: white; cursor: pointer; font: inherit; }
+.logout-form button:hover { background: #f1f5f9; }
