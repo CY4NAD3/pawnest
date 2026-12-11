@@ -1,0 +1,275 @@
+/*
+   PawNest shop page CSS
+   Colours like var(--teal) come from css/colors.css
+*/
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+/*  Header  */
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 76px;
+  padding: 0 50px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+
+.logo {
+  height: 40px;
+}
+
+nav a {
+  margin-right: 30px;
+}
+
+nav a.active {
+  color: var(--teal-dark);
+  font-weight: bold;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+}
+
+#search {
+  width: 280px;
+  height: 38px;
+  padding: 0 20px;
+  border: none;
+  border-radius: 19px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.cart {
+  position: relative;
+  font-size: 22px;
+  margin: 0 28px;
+}
+
+/* the little number on the cart (hidden until something is added) */
+#cart-count {
+  display: none;
+  position: absolute;
+  top: -8px;
+  right: -12px;
+  width: 18px;
+  height: 18px;
+  line-height: 18px;
+  text-align: center;
+  border-radius: 50%;
+  background: var(--amber);
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.login-btn {
+  padding: 8px 30px;
+  border: 1px solid var(--teal);
+  border-radius: 20px;
+  color: var(--teal-dark);
+  font-weight: bold;
+}
+
+/*  Main layout: filters on the left, results on the right  */
+main {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 40px;
+  padding: 34px 50px;
+}
+
+/*  Filters  */
+.filters {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 24px;
+  align-self: flex-start;   /* stops the box stretching to the bottom */
+}
+
+.filters h2 {
+  margin-top: 0;
+}
+
+.filters h3 {
+  margin: 24px 0 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.filters label {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+
+/* accent-color changes the colour of the radio buttons and sliders */
+.filters input[type="radio"],
+.filters input[type="range"] {
+  accent-color: var(--teal);
+}
+
+.filters input[type="range"] {
+  width: 100%;
+  margin-bottom: 14px;
+}
+
+.age-btn {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 15px;
+  background: var(--teal-light);
+  color: var(--teal-dark);
+  cursor: pointer;
+}
+
+.age-btn.active {
+  background: var(--teal);
+  color: white;
+}
+
+#apply-btn {
+  width: 100%;
+  height: 46px;
+  margin-top: 28px;
+  border: none;
+  border-radius: 23px;
+  background: var(--teal);
+  color: white;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/*  Results top part  */
+.results-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.results-top h1 {
+  margin: 0;
+}
+
+.results-top p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+#sort {
+  padding: 10px 16px;
+  border: 1px solid #CBD5E1;
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--text);
+}
+
+/*  Cards */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 10px 16px;
+}
+
+.card-image {
+  height: 130px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card-image img {
+  height: 100px;
+}
+
+/* the three background colours of the card images */
+.cream { background: var(--amber-light); }
+.mint  { background: var(--teal-light); }
+.blue  { background: var(--sky-tile); }
+
+.card h3 {
+  margin: 14px 8px 2px;
+}
+
+.card p {
+  margin: 0 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.card-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 16px 8px 0;
+}
+
+.price {
+  font-size: 18px;
+  font-weight: bold;
+  color: var(--teal-dark);
+}
+
+.add-btn {
+  height: 32px;
+  padding: 0 24px;
+  border: none;
+  border-radius: 16px;
+  background: var(--teal);
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* Pagination Page numbers */
+.pagination {
+  display: flex;
+  gap: 8px;
+  margin-top: 40px;
+}
+
+.pagination a {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.pagination a.active {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: white;
+}
