@@ -1,25 +1,24 @@
 <?php
+require_once __DIR__ . "/config.php";
 $errors = [];
- function test_input(mixed $data): string 
-    {
-        if (!is_string($data)) 
-        {
-            return "";
-        }
-        $data = trim($data);
-        $data = stripslashes($data);
-        $data = htmlspecialchars($data);
-        return $data;
-    }
 
-if ($_SERVER["REQUEST_METHOD"] == "POST") 
+function test_input(mixed $data): string
 {
-    $name = test_input($_POST["name"]);
-    $email = test_input($_POST["email"]);
-    $password = $_POST["password"];
-    $confirmPassword = $_POST["confirmPassword"];
+    if (!is_string($data)) {
+        return "";
+    }
+    $data = trim($data);
+    $data = stripslashes($data);
+    return $data;
+}
+
+if ($_SERVER["REQUEST_METHOD"] == "POST"){
+    $name = test_input($_POST["name"] ?? "");
+    $email = test_input($_POST["email"] ?? "");
+    $password = $_POST["password"] ?? "";
+    $confirmPassword = $_POST["confirmPassword"] ?? "";
     $gender = test_input($_POST["gender"] ?? "");
-    $address = test_input($_POST["address"]);
+    $address = test_input($_POST["address"] ?? "");
 
     //Name validation
     if (empty($name)) {
@@ -27,51 +26,109 @@ if ($_SERVER["REQUEST_METHOD"] == "POST")
     }
 
     //Email validation
-    if (empty($email)) 
-    {
+    if (empty($email)) {
         $errors[] = "Email is required.";
     }
-    elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) 
-    {
+    elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $errors[] = "Invalid email format.";
     }
 
     //Password validation
-    if (empty($password)) 
-    {
+    if (empty($password)) {
         $errors[] = "Password is required.";
     }
+    elseif (strlen($password) < 6) {
+        $errors[] = "Password must be at least 6 characters.";
+    }
 
-    if ($password != $confirmPassword) 
-    {
+    //Confirm password validation
+    if ($password !== $confirmPassword) {
         $errors[] = "Passwords do not match.";
     }
 
     //Gender validation
-    if (empty($gender)) 
-    {
+    if (empty($gender)) {
         $errors[] = "Please select your gender.";
+    }
+    elseif (!in_array($gender, ["Male", "Female", "Other"], true)) {
+        $errors[] = "Invalid gender selected.";
     }
 
     //Address validation
-    if (empty($address)) 
-    {
+    if (empty($address)) {
         $errors[] = "Address is required.";
     }
 
-    if (count($errors) == 0) 
+    //Database operations
+    if (count($errors) == 0)
     {
-        header(
-            "Location: register_success.php?name=" .
-            urlencode($name) .
-            "&email=" .
-            urlencode($email) .
-            "&gender=" .
-            urlencode($gender) .
-            "&address=" .
-            urlencode($address)
-        );
-        exit();
+        //Check duplicate email
+        $check_sql = "SELECT email FROM users WHERE email = ?";
+        $check_stmt = mysqli_prepare($conn, $check_sql);
+
+        if (!$check_stmt) {
+            die("Database query error: " . mysqli_error($conn));
+        }
+
+        mysqli_stmt_bind_param($check_stmt, "s", $email);
+        mysqli_stmt_execute($check_stmt);
+        mysqli_stmt_store_result($check_stmt);
+
+        if (mysqli_stmt_num_rows($check_stmt) > 0) {
+            $errors[] = "This email is already registered.";
+        }
+
+        mysqli_stmt_close($check_stmt);
+
+        //Insert new user
+        if (count($errors) == 0)
+        {
+            $password_hash = password_hash($password, PASSWORD_DEFAULT);
+            $role = "customer";
+
+            $sql = "INSERT INTO users
+                    (name, email, password_hash, gender, address, role)
+                    VALUES (?, ?, ?, ?, ?, ?)";
+
+            $stmt = mysqli_prepare($conn, $sql);
+
+            if (!$stmt) {
+                die("Database query error: " . mysqli_error($conn));
+            }
+
+            mysqli_stmt_bind_param(
+                $stmt,
+                "ssssss",
+                $name,
+                $email,
+                $password_hash,
+                $gender,
+                $address,
+                $role
+            );
+
+            if (mysqli_stmt_execute($stmt)) {
+                mysqli_stmt_close($stmt);
+
+                header(
+                    "Location: register_success.php?name=" .
+                    urlencode($name) .
+                    "&email=" .
+                    urlencode($email) .
+                    "&gender=" .
+                    urlencode($gender) .
+                    "&address=" .
+                    urlencode($address)
+                );
+
+                exit();
+            }
+            else {
+                $errors[] = "Registration failed. Please try again.";
+            }
+
+            mysqli_stmt_close($stmt);
+        }
     }
 }
 ?>
@@ -86,11 +143,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST")
     <h2>Registration Result</h2>
 
     <?php
-    if (count($errors) > 0) 
+    if (count($errors) > 0)
     {
-        foreach ($errors as $error) 
-        {
-            echo $error . "<br>";
+        foreach ($errors as $error) {
+            echo htmlspecialchars($error) . "<br>";
         }
         echo '<br><a href="register.php">Go Back</a>';
     }
