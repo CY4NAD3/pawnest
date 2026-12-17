@@ -1,11 +1,72 @@
+<?php
+$errors = [];
+$message = "";
+
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    $productName = trim($_POST["productName"] ?? "");
+    $category = trim($_POST["category"] ?? "");
+    $price = trim($_POST["price"] ?? "");
+    $status = trim($_POST["status"] ?? "");
+
+    //Product Name Validation
+    if ($productName === "") {
+        $errors["productName"] = "Pet / Product name is required.";
+    }
+
+    //Category Validation
+    $validCategories = ["Dogs", "Cats", "Food", "Accessories"];
+
+    if ($category === "") {
+        $errors["category"] = "Please select a category.";
+    } elseif (!in_array($category, $validCategories)) {
+        $errors["category"] = "Invalid category selected.";
+    }
+
+    //Image Validation
+    if (!isset($_FILES["animalImage"]) || $_FILES["animalImage"]["error"] == UPLOAD_ERR_NO_FILE) {
+        $errors["animalImage"] = "Pet / Product picture is required.";
+    } elseif ($_FILES["animalImage"]["error"] != UPLOAD_ERR_OK) {
+        $errors["animalImage"] = "There was a problem uploading the picture.";
+    } else {
+
+        $imageSize = $_FILES["animalImage"]["size"];
+        $imageInfo = getimagesize($_FILES["animalImage"]["tmp_name"]);
+
+        if ($imageInfo === false) {
+            $errors["animalImage"] = "Please upload a valid image.";
+        } elseif (!in_array($imageInfo["mime"], ["image/jpeg", "image/png", "image/gif", "image/webp"])) {
+            $errors["animalImage"] = "Only JPG, PNG, GIF, and WEBP images are allowed.";
+        } elseif ($imageSize > 5 * 1024 * 1024) {
+            $errors["animalImage"] = "Image size must not exceed 5 MB.";
+        }
+    }
+
+    //Price Validation
+    if ($price === "") {
+        $errors["price"] = "Price is required.";
+    } elseif (!is_numeric($price) || $price <= 0) {
+        $errors["price"] = "Price must be a positive number.";
+    }
+
+    //Status Validation
+    if (!in_array($status, ["Approved", "Pending"])) {
+        $errors["status"] = "Please select a valid status.";
+    }
+
+    //Save data if there is no error
+    if (count($errors) == 0) {
+        $message = "Listing details validated successfully!";
+    }
+}
+
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <title>PawNest Seller Dashboard</title>
-
     <link rel="icon" href="../mid/PawNest_Assets/favicon/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="css\sellerDashboard.css">
+    <link rel="stylesheet" href="css/sellerDashboard.css">
 </head>
 
 <body>
@@ -52,7 +113,6 @@
             <div class="content">
 
                 <div class="summary-cards">
-
                     <div class="summary-card">
                         <p>Active listings</p>
                         <h2 id="activeCount">12</h2>
@@ -67,11 +127,9 @@
                         <p>Sales this month</p>
                         <h2>TK 84,500</h2>
                     </div>
-
                 </div>
 
                 <div class="content-card" id="listingsPage">
-
                     <div class="section-header">
                         <h2>My listings</h2>
 
@@ -200,18 +258,34 @@
                 </button>
             </div>
 
-            <form id="listingForm" novalidate>
+            <?php
+
+            if ($message !== "") {
+                echo "<p><b>" . htmlspecialchars($message) . "</b></p>";
+            }
+
+            if (count($errors) > 0) {
+                echo "<h3>Validation Errors</h3>";
+
+                foreach ($errors as $error) {
+                    echo "<p>" . htmlspecialchars($error) . "</p>";
+                }
+            }
+
+            ?>
+
+            <form id="listingForm" method="POST" action="" enctype="multipart/form-data" novalidate>
 
                 <div class="form-group">
                     <label for="productName">Pet / Product Name</label>
-                    <input type="text" id="productName" placeholder="Enter name">
+                    <input type="text" id="productName" name="productName" placeholder="Enter name">
                     <span class="error" id="nameError"></span>
                 </div>
 
                 <div class="form-group">
                     <label for="category">Category</label>
 
-                    <select id="category">
+                    <select id="category" name="category">
                         <option value="">Select category</option>
                         <option value="Dogs">Dogs</option>
                         <option value="Cats">Cats</option>
@@ -224,7 +298,7 @@
 
                 <div class="form-group">
                     <label for="animalImage">Pet / Product Picture</label>
-                    <input type="file" id="animalImage" accept="image/*">
+                    <input type="file" id="animalImage" name="animalImage" accept="image/*">
                     <span class="error" id="imageError"></span>
 
                     <div class="image-preview" id="imagePreview">
@@ -234,14 +308,14 @@
 
                 <div class="form-group">
                     <label for="price">Price (TK)</label>
-                    <input type="number" id="price" placeholder="Enter price" min="1">
+                    <input type="number" id="price" name="price" placeholder="Enter price" min="1">
                     <span class="error" id="priceError"></span>
                 </div>
 
                 <div class="form-group">
                     <label for="status">Status</label>
 
-                    <select id="status">
+                    <select id="status" name="status">
                         <option value="Approved">Approved</option>
                         <option value="Pending">Pending</option>
                     </select>
