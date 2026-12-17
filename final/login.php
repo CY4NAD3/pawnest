@@ -3,18 +3,18 @@
     <head>
         <meta charset = "UTF-8">
         <title>PawNest-Login</title>
-        <link rel="icon" href="../mid/PawNest_Assets/favicon/favicon.svg" type="image/svg+xml">
+        <link rel="icon" href="PawNest_Assets/favicon/favicon.svg" type="image/svg+xml">
         <link rel = "stylesheet" href = "css\login_register.css">
     </head>
     <body class = "container">
         <div class = "welcomeSection">
 
             <div class = "logo">
-                <img src = "../mid/PawNest_Assets/logo/logo-horizontal-white.png" alt ="PawNest Logo">
+                <img src = "PawNest_Assets/logo/logo-horizontal-white.png" alt ="PawNest Logo">
             </div>
 
             <div class = "heroDog">
-                <img src = "..\mid\PawNest_Assets\mascots\hero-dog-and-cat.png" alt = "Dog and Cat">
+                <img src = "PawNest_Assets\mascots\hero-dog-and-cat.png" alt = "Dog and Cat">
             </div>
 
             <div class = "welcomeText">
@@ -77,7 +77,7 @@
             </div>
         </div>
 
-        <script src="..\mid\js\login.js"></script>
+        <script src="js\login.js"></script>
 
     </body>
 </html>
