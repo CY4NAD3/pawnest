@@ -65,7 +65,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 <head>
     <meta charset="UTF-8">
     <title>PawNest Seller Dashboard</title>
-    <link rel="icon" href="../mid/PawNest_Assets/favicon/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="PawNest_Assets/favicon/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="css/sellerDashboard.css">
 </head>
 
@@ -74,7 +74,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
         <div class="sidebar">
             <div class="logo">
-                <img src="../mid/PawNest_Assets/mascots/dog-golden.png" alt="PawNest Logo">
+                <img src="PawNest_Assets/mascots/dog-golden.png" alt="PawNest Logo">
                 <h2>PawNest</h2>
             </div>
 
@@ -329,7 +329,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         </div>
     </div>
 
-    <script src="../mid/js/sellerDashboard.js"></script>
+    <script src="js/sellerDashboard.js"></script>
 
 </body>
 </html>
