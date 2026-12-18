@@ -94,12 +94,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <div class="welcomeSection">
 
         <div class="logo">
-            <img src="../mid/PawNest_Assets/logo/logo-horizontal-white.png"
+            <img src="PawNest_Assets/logo/logo-horizontal-white.png"
                  alt="PawNest Logo">
         </div>
 
         <div class="heroDog">
-            <img src="../mid/PawNest_Assets/mascots/hero-dog-and-cat.png"
+            <img src="PawNest_Assets/mascots/hero-dog-and-cat.png"
                  alt="Dog and Cat">
         </div>
 
@@ -194,7 +194,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
                     <p>
                         Remember your password?
-                        <a href="Login.html">Log in</a>
+                        <a href="login.php">Log in</a>
                     </p>
                 </div>
             </form>
