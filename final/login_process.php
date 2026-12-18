@@ -1,134 +1,105 @@
 <?php
-require_once __DIR__ . "/config.php";
 session_start();
+require_once __DIR__ . "/config.php";
 
-$errors = [];
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    header("Location: login.php");
+    exit();
+}
+//Get form data
+$role = trim($_POST["role"] ?? "");
+$email = trim($_POST["email"] ?? "");
+$password = $_POST["password"] ?? "";
 
-function test_input(mixed $data): string
-{
-    if (!is_string($data)) {
-        return "";
-    }
-    return trim(stripslashes($data));
+//Role validation
+if (!in_array($role, ["customer", "seller", "admin", "rider"], true)) {
+    $_SESSION["login_error"] = "Please select a valid role.";
+    header("Location: login.php");
+    exit();
 }
 
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
-
-    $role = test_input($_POST["role"] ?? "");
-    $email = test_input($_POST["email"] ?? "");
-    $password = $_POST["password"] ?? "";
-
-    //Role validation
-    if (empty($role)) {
-        $errors[] = "Please select your role.";
-    } elseif (!in_array($role, ["customer", "seller", "admin", "rider"], true)) {
-        $errors[] = "Invalid role selected.";
-    }
-
-    //Email validation
-    if (empty($email)) {
-        $errors[] = "Email is required.";
-    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $errors[] = "Invalid email address.";
-    }
-
-    //Password validation
-    if (!is_string($password) || $password === "") {
-        $errors[] = "Password is required.";
-    }
-
-    //Database login verification
-    if (count($errors) == 0) {
-
-        $sql = "SELECT user_id, name, email, password_hash, role
-                FROM users
-                WHERE email = ? AND role = ?
-                LIMIT 1";
-
-        $stmt = mysqli_prepare($conn, $sql);
-
-        if ($stmt) {
-
-            mysqli_stmt_bind_param($stmt, "ss", $email, $role);
-
-            mysqli_stmt_execute($stmt);
-
-            $result = mysqli_stmt_get_result($stmt);
-
-            if ($user = mysqli_fetch_assoc($result)) {
-
-                if (password_verify($password, $user["password_hash"])) {
-
-                    // Store user information in session
-                    $_SESSION["user_id"] = $user["user_id"];
-                    $_SESSION["name"] = $user["name"];
-                    $_SESSION["email"] = $user["email"];
-                    $_SESSION["role"] = $user["role"];
-
-                    mysqli_stmt_close($stmt);
-                    mysqli_close($conn);
-
-                    if ($role == "customer") {
-                        header("Location: customer.php");
-                        exit();
-                    }
-                    elseif ($role == "seller") {
-                        header("Location: sellerDashboard.php");
-                        exit();
-                    }
-                    elseif ($role == "admin") {
-                        header("Location: admin.php");
-                        exit();
-                    }
-                    elseif ($role == "rider") {
-                        header("Location: rider.php");
-                        exit();
-                    }
-
-                } else {
-                    $errors[] = "Incorrect email or password.";
-                }
-
-            } else {
-                $errors[] = "Incorrect email or password.";
-            }
-
-            mysqli_stmt_close($stmt);
-
-        } else {
-            $errors[] = "Database query failed.";
-        }
-    }
+//Email validation
+if ($email === "" || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    $_SESSION["login_error"] = "Please enter a valid email address.";
+    header("Location: login.php");
+    exit();
 }
 
+//Password validation
+if (!is_string($password) || $password === "") {
+    $_SESSION["login_error"] = "Password is required.";
+    header("Location: login.php");
+    exit();
+}
+
+//Find user in database
+$sql = "SELECT user_id, name, email, password_hash, role, status
+        FROM users
+        WHERE email = ? AND role = ?
+        LIMIT 1";
+
+$stmt = mysqli_prepare($conn, $sql);
+
+if (!$stmt) {
+    $_SESSION["login_error"] = "Something went wrong. Please try again.";
+    header("Location: login.php");
+    exit();
+}
+
+mysqli_stmt_bind_param($stmt, "ss", $email, $role);
+mysqli_stmt_execute($stmt);
+
+$result = mysqli_stmt_get_result($stmt);
+if (!$result) {
+    mysqli_stmt_close($stmt);
+    $_SESSION["login_error"] = "Unable to retrieve user information.";
+    header("Location: login.php");
+    exit();
+}
+$user = mysqli_fetch_assoc($result);
+
+mysqli_stmt_close($stmt);
+
+//Verify email and password
+if (!$user || !password_verify($password, $user["password_hash"])) {
+    $_SESSION["login_error"] = "Incorrect email, password, or selected role.";
+    header("Location: login.php");
+    exit();
+}
+
+//Check account status
+if ($user["status"] !== "active") {
+    $_SESSION["login_error"] = "Your account is blocked. Please contact the administrator.";
+    header("Location: login.php");
+    exit();
+}
+
+//Regenerate session ID
+session_regenerate_id(true);
+
+//Store user information
+$_SESSION["user_id"] = $user["user_id"];
+$_SESSION["name"] = $user["name"];
+$_SESSION["email"] = $user["email"];
+$_SESSION["role"] = $user["role"];
+
+mysqli_close($conn);
+
+//Redirect according to role
+if ($role === "customer") {
+    header("Location: customer.php");
+    exit();
+}
+elseif ($role === "seller") {
+    header("Location: sellerDashboard.php");
+    exit();
+}
+elseif ($role === "admin") {
+    header("Location: admin.php");
+    exit();
+}
+elseif ($role === "rider") {
+    header("Location: rider.php");
+    exit();
+}
 ?>
-
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Login Result</title>
-</head>
-
-<body>
-
-<h2>Login Result</h2>
-
-<?php
-
-if (count($errors) > 0) {
-
-    echo "<h3>Login Failed</h3>";
-
-    foreach ($errors as $error) {
-        echo "<p>" . htmlspecialchars($error) . "</p>";
-    }
-
-    echo '<a href="Login.php">Go Back</a>';
-
-} else {
-    echo "<p>Login successful.</p>";
-}
-
-?>
-</body>
-</html>

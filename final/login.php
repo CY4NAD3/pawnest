@@ -1,10 +1,17 @@
+<?php
+session_start();
+
+$loginError = $_SESSION["login_error"] ?? "";
+unset($_SESSION["login_error"]);
+?>
+
 <!DOCTYPE html>
 <html lang = "en">
     <head>
         <meta charset = "UTF-8">
         <title>PawNest-Login</title>
         <link rel="icon" href="PawNest_Assets/favicon/favicon.svg" type="image/svg+xml">
-        <link rel = "stylesheet" href = "css\login_register.css">
+        <link rel = "stylesheet" href = "css/login_register.css">
     </head>
     <body class = "container">
         <div class = "welcomeSection">
@@ -28,6 +35,11 @@
 
                 <h1>Log in or sign up</h1>
                 <p class = " subtitle">Choose how you want to use PawNest</p>
+                   <?php if ($loginError !== ""): ?>
+                       <p class="error-message">
+                          <?php echo htmlspecialchars($loginError); ?>
+                        </p>
+                    <?php endif; ?>
 
                 <form action="login_process.php" method="POST" id="login_form"  novalidate>
 
@@ -51,13 +63,13 @@
 
                     <div class="form-group">
                         <label for="email">Email</label>
-                        <input type="text" id="email" name="email" placeholder="you@email.com"required>
+                        <input type="email" id="email" name="email" placeholder="you@email.com" required>
                         <span class ="error" id="emailError"></span>
                     </div>
 
                     <div class="form-group">
                         <label for="password">Password</label>
-                        <input type="password" id="password" name="password" placeholder="Enter your pasword" required>
+                        <input type="password" id="password" name="password" placeholder="Enter your password" required>
                         <span class="error" id="passwordError"></span>
                     </div>
 
@@ -77,7 +89,7 @@
             </div>
         </div>
 
-        <script src="js\login.js"></script>
+        <script src="js/login.js"></script>
 
     </body>
 </html>

@@ -475,6 +475,52 @@ tbody td strong {
 }
 
 
+/*Product image in My Listings*/
+.product-info img {
+    width: 45px;
+    height: 45px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid #e8e0d4;
+}
+
+/*Success message after adding a listing */
+.success-message {
+    background-color: #e1f5e8;
+    color: #1f7a3d;
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    font-size: 13px;
+}
+
+/* Database and PHP validation errors */
+.error-message {
+    background-color: #fde3e1;
+    color: #b03a2e;
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin-bottom: 18px;
+    font-size: 13px;
+}
+
+.error-message p {
+    margin-bottom: 5px;
+}
+
+.error-message p:last-child {
+    margin-bottom: 0;
+}
+
+/* Disabled Edit and Delete buttons */
+.edit-btn:disabled,
+.delete-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+
+
 /* ---- added for the final term ---- */
 .modal-content { max-height: 92vh; overflow-y: auto; }
 .status.rejected { background: #fde3e1; color: #b03a2e; }
