@@ -1,9 +1,32 @@
 <?php
-$role = $_GET["role"] ?? "";
-$email = $_GET["email"] ?? "";
+session_start();
+//Check login session
+if (!isset($_SESSION["user_id"])) {
+    header("Location: login.php");
+    exit();
+}
 
-$request_role = $_REQUEST["role"] ?? "";
-$request_email = $_REQUEST["email"] ?? "";
+$name = $_SESSION["name"];
+$email = $_SESSION["email"];
+$role = $_SESSION["role"];
+
+//Select dashboard according to role
+if ($role === "customer") {
+    $dashboard = "customer.php";
+}
+elseif ($role === "seller") {
+    $dashboard = "sellerDashboard.php";
+}
+elseif ($role === "admin") {
+    $dashboard = "admin.php";
+}
+elseif ($role === "rider") {
+    $dashboard = "rider.php";
+}
+else {
+    header("Location: login.php");
+    exit();
+}
 ?>
 
 <!DOCTYPE html>
@@ -12,28 +35,27 @@ $request_email = $_REQUEST["email"] ?? "";
     <title>Login Successful</title>
 </head>
 <body>
-<h2>Login Successful</h2>
+    <h2>Login Successful!</h2>
+    <p>
+        <strong>Name:</strong>
+        <?php echo htmlspecialchars($name); ?>
+    </p>
 
-<p>
-    <strong>Role:</strong>
-    <?php echo htmlspecialchars($role); ?>
-</p>
+    <p>
+        <strong>Email:</strong>
+        <?php echo htmlspecialchars($email); ?>
+    </p>
 
-<p>
-    <strong>Email:</strong>
-    <?php echo htmlspecialchars($email); ?>
-</p>
+    <p>
+        <strong>Role:</strong>
+        <?php echo htmlspecialchars($role); ?>
+    </p>
 
-<p>
-    <strong>Request Role:</strong>
-    <?php echo htmlspecialchars($request_role); ?>
-</p>
+    <a href="<?php echo htmlspecialchars($dashboard); ?>">
+        <button type="button">Go to Dashboard</button>
+    </a>
+    <br><br>
 
-<p>
-    <strong>Request Email:</strong>
-    <?php echo htmlspecialchars($request_email); ?>
-</p>
-
-<a href="login.php">Back to Login</a>
+    <a href="login.php">Back to Login</a>
 </body>
 </html>

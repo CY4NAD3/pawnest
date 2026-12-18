@@ -1,4 +1,5 @@
 <?php
+session_start();
 require_once __DIR__ . "/config.php";
 $errors = [];
 
@@ -12,17 +13,22 @@ function test_input(mixed $data): string
     return $data;
 }
 
-if ($_SERVER["REQUEST_METHOD"] == "POST"){
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+
     $name = test_input($_POST["name"] ?? "");
     $email = test_input($_POST["email"] ?? "");
     $password = $_POST["password"] ?? "";
     $confirmPassword = $_POST["confirmPassword"] ?? "";
     $gender = test_input($_POST["gender"] ?? "");
     $address = test_input($_POST["address"] ?? "");
+    $role = test_input($_POST["role"] ?? "");
 
     //Name validation
     if (empty($name)) {
         $errors[] = "Name is required.";
+    }
+    elseif (strlen($name) > 100) {
+        $errors[] = "Name cannot exceed 100 characters.";
     }
 
     //Email validation
@@ -32,18 +38,32 @@ if ($_SERVER["REQUEST_METHOD"] == "POST"){
     elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $errors[] = "Invalid email format.";
     }
+    elseif (strlen($email) > 100) {
+        $errors[] = "Email cannot exceed 100 characters.";
+    }
 
     //Password validation
     if (empty($password)) {
         $errors[] = "Password is required.";
     }
-    elseif (strlen($password) < 6) {
+    elseif (!is_string($password) || strlen($password) < 6) {
         $errors[] = "Password must be at least 6 characters.";
     }
 
     //Confirm password validation
-    if ($password !== $confirmPassword) {
+    if (empty($confirmPassword)) {
+        $errors[] = "Please confirm your password.";
+    }
+    elseif ($password !== $confirmPassword) {
         $errors[] = "Passwords do not match.";
+    }
+
+    //Role validation
+    if (empty($role)) {
+        $errors[] = "Please select your role.";
+    }
+    elseif (!in_array($role, ["customer", "seller", "rider"], true)) {
+        $errors[] = "Invalid role selected.";
     }
 
     //Gender validation
@@ -57,6 +77,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST"){
     //Address validation
     if (empty($address)) {
         $errors[] = "Address is required.";
+    }
+    elseif (strlen($address) < 10) {
+        $errors[] = "Address must be at least 10 characters.";
+    }
+    elseif (strlen($address) > 255) {
+        $errors[] = "Address cannot exceed 255 characters.";
     }
 
     //Database operations
@@ -84,7 +110,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST"){
         if (count($errors) == 0)
         {
             $password_hash = password_hash($password, PASSWORD_DEFAULT);
-            $role = "customer";
 
             $sql = "INSERT INTO users
                     (name, email, password_hash, gender, address, role)
@@ -110,17 +135,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST"){
             if (mysqli_stmt_execute($stmt)) {
                 mysqli_stmt_close($stmt);
 
-                header(
-                    "Location: register_success.php?name=" .
-                    urlencode($name) .
-                    "&email=" .
-                    urlencode($email) .
-                    "&gender=" .
-                    urlencode($gender) .
-                    "&address=" .
-                    urlencode($address)
-                );
+                $_SESSION["registered_name"] = $name;
 
+                header("Location: register_success.php");
                 exit();
             }
             else {
