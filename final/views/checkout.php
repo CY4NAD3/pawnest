@@ -74,7 +74,7 @@ $type = $old["delivery_type"] ?? "home";
 <?php endif; ?>
   </main>
   <footer class="pn-footer">© 2026 PawNest. Made with care for pets.</footer>
-  <script src="js/api.js"></script>
+  <script src="js/ajax.js"></script>
   <script src="js/checkout.js"></script>
 </body>
 </html>

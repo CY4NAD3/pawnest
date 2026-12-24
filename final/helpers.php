@@ -93,16 +93,17 @@ function needRole($roles, $conn) {
         echo "403 Forbidden: you may not open this page. <a href='index.php'>Home</a>";
         exit;
     }
+    return $user;
 }
 
-// guard for the JSON API: 401 = not logged in, 403 = not allowed
-function apiNeedRole($roles, $conn) {
+// Guard an AJAX action. A background request should receive a status message, not a redirect.
+function ajaxNeedRole($roles, $conn) {
     $user = currentUser();
     if ($user === null) {
-        jsonOut(["error" => "Please log in"], 401);
+        ajaxJsonOut(["error" => "Please log in"], 401);
     }
     if (!stillActive($conn, $user["id"]) || !in_array($user["role"], $roles, true)) {
-        jsonOut(["error" => "Not allowed"], 403);
+        ajaxJsonOut(["error" => "Not allowed"], 403);
     }
     return $user;
 }
@@ -138,15 +139,16 @@ function readCookie($name, $allowed, $default) {
     return in_array($value, $allowed, true) ? $value : $default;
 }
 
-// ---------- JSON helpers (Week 12 and 13) ----------
-function jsonOut($data, $status = 200) {
+// ---------- AJAX response helpers ----------
+// JSON is used only as an optional way for AJAX to exchange small data values.
+function ajaxJsonOut($data, $status = 200) {
     http_response_code($status);
-    header("Content-Type: application/json");
+    header("Content-Type: application/json; charset=UTF-8");
     echo json_encode($data);
     exit;
 }
 
-function jsonInput() {
+function ajaxJsonInput() {
     $data = json_decode(file_get_contents("php://input"), true);
     return is_array($data) ? $data : [];
 }

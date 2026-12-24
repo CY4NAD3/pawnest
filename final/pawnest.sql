@@ -141,17 +141,24 @@ INSERT INTO products (product_id, seller_id, category_id, name, breed, age_month
 (27,3,3,'Premium Cat Food','',NULL,1800,20,'Salmon and rice','PawNest_Assets/products/dog-food-bag.svg','pending');
 
 INSERT INTO orders (order_id, customer_id, rider_id, delivery_type, delivery_address, total_amount, status, created_at, delivered_at) VALUES
+(1033,4,6,'home','Uttara 7, Dhaka',15100,'delivered','2026-11-15 18:10:00','2026-11-15 18:10:00'),
+(1035,5,6,'home','Banani, Dhaka',1900,'delivered',NOW() - INTERVAL 29 HOUR,NOW() - INTERVAL 28 HOUR),
+(1037,4,6,'home','Dhanmondi 27, Dhaka',9100,'delivered',NOW() - INTERVAL 27 HOUR,NOW() - INTERVAL 26 HOUR),
 (1038,5,6,'home','Mirpur 2, Dhaka',2500,'delivered',NOW() - INTERVAL 1 DAY,NOW() - INTERVAL 1 DAY),
 (1040,5,6,'home','Mohakhali, Dhaka',550,'delivered',NOW() - INTERVAL 5 HOUR,NOW() - INTERVAL 2 HOUR),
 (1041,4,6,'home','Gulshan 1, Dhaka',22100,'delivered',NOW() - INTERVAL 6 HOUR,NOW() - INTERVAL 1 HOUR),
 (1043,4,6,'home','Mirpur 10, Dhaka',25100,'out_for_delivery',NOW() - INTERVAL 3 HOUR,NULL),
 (1046,5,6,'home','Dhanmondi 27, Dhaka',2800,'picked_up',NOW() - INTERVAL 3 HOUR,NULL),
 (1047,4,6,'home','Uttara 7, Dhaka',18100,'ready',NOW() - INTERVAL 2 HOUR,NULL),
-(1048,5,6,'home','Banani, Dhaka',6600,'processing',NOW() - INTERVAL 1 HOUR,NULL),
+(1048,5,6,'home','Banani, Dhaka',6600,'ready',NOW() - INTERVAL 1 HOUR,NULL),
 (1049,4,NULL,'home','Dhanmondi 8, Dhaka',9100,'pending',NOW(),NULL),
 (1050,5,NULL,'pickup','Shop pickup',1500,'pending',NOW(),NULL);
 
 INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES
+(1033,3,1,15000),
+(1035,20,1,1500),
+(1035,24,1,300),
+(1037,11,1,9000),
 (1038,19,1,2400),
 (1040,22,1,450),
 (1041,4,1,22000),

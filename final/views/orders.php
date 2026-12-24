@@ -16,7 +16,7 @@ $statusText = [
   <link rel="icon" href="PawNest_Assets/favicon/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/colors.css">
   <link rel="stylesheet" href="css/cart.css">
-  <script src="js/api.js" defer></script>
+  <script src="js/ajax.js" defer></script>
 </head>
 <body>
 <?php $active = "orders"; require __DIR__ . "/partials/cart_header.php"; ?>

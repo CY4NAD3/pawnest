@@ -90,7 +90,7 @@ class CartController
         exit;
     }
 
-    // checks the input and saves the order. Used by the form and by the JSON API.
+    // checks the input and saves the order. Used by the form and by the AJAX actions.
     // returns [ orderId, field errors, stock problem ]
     private function placeOrder(int $userId, array $input): array
     {
@@ -150,14 +150,14 @@ class CartController
         return false;
     }
 
-    // ---------- JSON API ----------
+    // ---------- AJAX actions ----------
     // the user id of a customer, or 0 for a guest. Other roles get 403
     private function customerId(): int
     {
         if (currentUser() === null) {
             return 0;
         }
-        return apiNeedRole(["customer"], $this->conn)["id"];
+        return ajaxNeedRole(["customer"], $this->conn)["id"];
     }
 
     private function countFor(int $id): int
@@ -165,7 +165,7 @@ class CartController
         return $id > 0 ? $this->cart->count($id) : $this->guest->count();
     }
 
-    public function apiCart(): void
+    public function ajaxCart(): void
     {
         $id = $this->customerId();
         $notice = $id > 0 ? $this->cart->fixStock($id) : $this->guest->fixStock();
@@ -179,68 +179,68 @@ class CartController
             $subtotal += $item["line_total"];
         }
         $delivery = count($items) > 0 ? Cart::DELIVERY_FEE : 0;
-        jsonOut(["items" => $items, "subtotal" => $subtotal, "delivery" => $delivery,
+        ajaxJsonOut(["items" => $items, "subtotal" => $subtotal, "delivery" => $delivery,
                  "total" => $subtotal + $delivery, "notice" => $notice]);
     }
 
     // sellers, riders and the admin have no cart: they get 0 (not an error)
-    public function apiCartCount(): void
+    public function ajaxCartCount(): void
     {
         $user = currentUser();
         if ($user !== null && $user["role"] !== "customer") {
-            jsonOut(["count" => 0]);
+            ajaxJsonOut(["count" => 0]);
         }
-        jsonOut(["count" => $this->countFor($user === null ? 0 : $user["id"])]);
+        ajaxJsonOut(["count" => $this->countFor($user === null ? 0 : $user["id"])]);
     }
 
-    public function apiAdd(): void
+    public function ajaxAdd(): void
     {
         $id = $this->customerId();
-        $productId = (int) (jsonInput()["product_id"] ?? 0);
+        $productId = (int) (ajaxJsonInput()["product_id"] ?? 0);
         $problem = $id > 0 ? $this->cart->add($id, $productId) : $this->guest->add($productId);
         if ($problem !== "") {
-            jsonOut(["error" => $problem], 400);
+            ajaxJsonOut(["error" => $problem], 400);
         }
-        jsonOut(["count" => $this->countFor($id)], 201);
+        ajaxJsonOut(["count" => $this->countFor($id)], 201);
     }
 
-    public function apiUpdate(): void
+    public function ajaxUpdate(): void
     {
         $id = $this->customerId();
-        $data = jsonInput();
+        $data = ajaxJsonInput();
         $productId = (int) ($data["product_id"] ?? 0);
         $quantity  = (int) ($data["quantity"] ?? 0);
         $problem = $id > 0 ? $this->cart->setQuantity($id, $productId, $quantity) : $this->guest->setQuantity($productId, $quantity);
         if ($problem !== "") {
-            jsonOut(["error" => $problem], 400);
+            ajaxJsonOut(["error" => $problem], 400);
         }
-        jsonOut(["count" => $this->countFor($id)]);
+        ajaxJsonOut(["count" => $this->countFor($id)]);
     }
 
-    public function apiRemove(): void
+    public function ajaxRemove(): void
     {
         $id = $this->customerId();
-        $productId = (int) (jsonInput()["product_id"] ?? 0);
+        $productId = (int) (ajaxJsonInput()["product_id"] ?? 0);
         if ($id > 0) {
             $this->cart->remove($id, $productId);
         } else {
             $this->guest->remove($productId);
         }
-        jsonOut(["count" => $this->countFor($id)]);
+        ajaxJsonOut(["count" => $this->countFor($id)]);
     }
 
     // place the order with AJAX: 201 saved, 400 wrong input, 409 the stock has changed
-    public function apiCheckout(): void
+    public function ajaxCheckout(): void
     {
-        $user = apiNeedRole(["customer"], $this->conn);
-        list($orderId, $errors, $stockProblem) = $this->placeOrder($user["id"], jsonInput());
+        $user = ajaxNeedRole(["customer"], $this->conn);
+        list($orderId, $errors, $stockProblem) = $this->placeOrder($user["id"], ajaxJsonInput());
         if ($stockProblem !== "") {
             $_SESSION["cart_notice"] = $stockProblem;
-            jsonOut(["error" => $stockProblem], 409);
+            ajaxJsonOut(["error" => $stockProblem], 409);
         }
         if ($orderId === 0) {
-            jsonOut(["errors" => $errors], 400);
+            ajaxJsonOut(["errors" => $errors], 400);
         }
-        jsonOut(["order_id" => $orderId], 201);
+        ajaxJsonOut(["order_id" => $orderId], 201);
     }
 }

@@ -1,4 +1,4 @@
-// admin.js - the admin dashboard. All data comes from api.php as JSON (AJAX).
+// admin.js - the admin dashboard. All data comes from index.php through AJAX.
 // After every change the page asks the server for the fresh data and draws it again.
 
 var data = null;
@@ -51,7 +51,7 @@ function showMessage(text) {
 
 // send a change to the server, then load everything again
 async function sendChange(action, body, okText) {
-  var result = await callApi('api.php?action=' + action, 'POST', body);
+  var result = await callAjax('index.php?action=ajax-' + action, 'POST', body);
   if (result.status === 200 || result.status === 201) {
     showMessage(okText);
   } else {
@@ -63,7 +63,7 @@ async function sendChange(action, body, okText) {
 // ---------- load and draw ----------
 async function loadData() {
   try {
-    var result = await callApi('api.php?action=admin-data', 'GET');
+    var result = await callAjax('index.php?action=ajax-admin-data', 'GET');
     if (result.status === 401 || result.status === 403) {
       window.location.href = 'index.php?action=login';
       return;

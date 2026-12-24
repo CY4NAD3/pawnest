@@ -99,7 +99,7 @@ elseif ($role === "admin") {
     exit();
 }
 elseif ($role === "rider") {
-    header("Location: rider.php");
+    header("Location: index.php?action=rider");
     exit();
 }
 ?>

@@ -8,7 +8,7 @@
   <link rel="icon" href="PawNest_Assets/favicon/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/colors.css">
   <link rel="stylesheet" href="css/cart.css">
-  <script src="js/api.js" defer></script>
+  <script src="js/ajax.js" defer></script>
   <script src="js/cart.js" defer></script>
 </head>
 <body>
@@ -24,7 +24,7 @@
     <div class="cart-layout">
       <section class="cart-panel">
         <div class="panel-heading"><h2>Cart Items</h2><span id="item-count">0 items</span></div>
-        <!-- the rows are made by cart.js from api.php?action=cart -->
+        <!-- the rows are made by cart.js from index.php?action=ajax-cart -->
         <div id="cart-items"></div>
         <div id="empty-cart" class="empty-state" hidden>
           <div class="empty-icon">🛒</div><h3>Your cart is empty</h3>

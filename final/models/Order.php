@@ -12,8 +12,10 @@ class Order
     ];
     public const STATUSES = ["pending", "processing", "ready", "picked_up", "out_for_delivery", "delivered", "cancelled"];
 
-    // the text part used in many lists: "Golden Pup, Dog Food 5kg × 2"
-    private const ITEM_LIST = "GROUP_CONCAT(CONCAT(p.name, IF(oi.quantity > 1, CONCAT(' × ', oi.quantity), '')) SEPARATOR ', ')";
+    // The text part used in order lists: "Golden Pup, Dog Food 5kg × 2".
+    private const ITEM_LIST = "GROUP_CONCAT(CONCAT(p.name, IF(oi.quantity > 1, CONCAT(' × ', oi.quantity), '') ORDER BY oi.order_item_id SEPARATOR ', ')";
+    private const RIDER_ACTIVE_ITEMS = "GROUP_CONCAT(CONCAT(p.name, IF(c.name = 'Cats', ' (cat)', ''), IF(oi.quantity > 1, CONCAT(' × ', oi.quantity), '') ORDER BY oi.order_item_id SEPARATOR ', ')";
+    private const RIDER_HISTORY_ITEMS = "GROUP_CONCAT(CONCAT(p.name, IF(c.name = 'Dogs', CONCAT(' (', p.breed, ')'), IF(c.name = 'Cats', ' (cat)', '')), IF(oi.quantity > 1, CONCAT(' × ', oi.quantity), '') ORDER BY oi.order_item_id SEPARATOR ', ')";
 
     public function __construct(mysqli $conn)
     {
@@ -168,7 +170,7 @@ class Order
     {
         $result = $this->conn->execute_query(
             "SELECT o.order_id, o.delivery_address, o.status, u.name AS customer, u.phone,
-                    MAX(c.type = 'pet') AS has_pet, " . self::ITEM_LIST . " AS items
+                    MAX(c.type = 'pet') AS has_pet, " . self::RIDER_ACTIVE_ITEMS . " AS items
              FROM orders o JOIN users u ON u.user_id = o.customer_id
              JOIN order_items oi ON oi.order_id = o.order_id
              JOIN products p ON p.product_id = oi.product_id
@@ -181,9 +183,10 @@ class Order
     public function historyForRider(int $riderId): array
     {
         $result = $this->conn->execute_query(
-            "SELECT o.order_id, o.delivery_address, o.delivered_at, o.total_amount, " . self::ITEM_LIST . " AS items
+            "SELECT o.order_id, o.delivery_address, o.delivered_at, o.total_amount, " . self::RIDER_HISTORY_ITEMS . " AS items
              FROM orders o JOIN order_items oi ON oi.order_id = o.order_id
              JOIN products p ON p.product_id = oi.product_id
+             JOIN categories c ON c.category_id = p.category_id
              WHERE o.rider_id = ? AND o.status = 'delivered'
              GROUP BY o.order_id ORDER BY o.delivered_at DESC", [$riderId]);
         return $result->fetch_all(MYSQLI_ASSOC);

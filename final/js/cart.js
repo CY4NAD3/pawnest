@@ -1,5 +1,4 @@
-// cart.js - the cart page. The cart lives in the database; this page asks for it as JSON.
-// Prices come from the server, so the browser cannot change them.
+// cart.js - the cart page. Cart values and prices are loaded from the server with AJAX.
 
 var cartItems = document.getElementById('cart-items');
 var emptyCart = document.getElementById('empty-cart');
@@ -7,7 +6,7 @@ var message = document.getElementById('checkout-message');
 
 async function loadCart() {
   try {
-    var result = await callApi('api.php?action=cart', 'GET');
+    var result = await callAjax('index.php?action=ajax-cart', 'GET');
     if (result.status === 401 || result.status === 403) {
       goToLogin();
       return;
@@ -86,13 +85,13 @@ function makeRow(item) {
 }
 
 async function changeQuantity(productId, quantity) {
-  var result = await callApi('api.php?action=cart-update', 'POST', { product_id: productId, quantity: quantity });
+  var result = await callAjax('index.php?action=ajax-cart-update', 'POST', { product_id: productId, quantity: quantity });
   message.textContent = result.status === 200 ? '' : result.data.error;
   loadCart();
 }
 
 async function removeItem(productId) {
-  await callApi('api.php?action=cart-remove', 'POST', { product_id: productId });
+  await callAjax('index.php?action=ajax-cart-remove', 'POST', { product_id: productId });
   message.textContent = '';
   loadCart();
 }

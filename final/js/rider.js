@@ -1,31 +1,38 @@
-// PawNest - Rider page JavaScript (My deliveries)
+// rider.js - updates the logged-in rider's delivery through AJAX.
 
-//  Get the things we need from the HTML
-const markButtons    = document.querySelectorAll('.mark-btn');
-const statusTags     = document.querySelectorAll('.delivery-status span');
-const deliveredCount = document.getElementById('delivered-count');
-const pendingCount   = document.getElementById('pending-count');
+var deliveryButtons = document.querySelectorAll(".mark-btn");
+var riderMessage = document.getElementById("rider-message");
 
+async function updateDelivery(button) {
+    var orderId = Number(button.dataset.orderId);
+    button.disabled = true;
+    riderMessage.textContent = "";
 
-//  Mark one delivery as delivered
-function markDelivered(i) {
-  // change the colour tag to "Delivered"
-  statusTags[i].innerHTML = 'Delivered';
-  statusTags[i].classList.remove('out', 'picked', 'assigned');
-  statusTags[i].classList.add('done');
+    try {
+        var result = await callAjax("index.php?action=ajax-rider-next", "POST", {
+            order_id: orderId
+        });
 
-  // hide the button, this delivery is finished
-  markButtons[i].style.display = 'none';
+        if (result.status === 200) {
+            // Reload the page so the status and all three numbers come from MySQL again.
+            window.location.reload();
+            return;
+        }
 
-  // Delivered today goes up by 1, Pending goes down by 1
-  deliveredCount.innerHTML = Number(deliveredCount.innerHTML) + 1;
-  pendingCount.innerHTML = Number(pendingCount.innerHTML) - 1;
+        if (result.status === 401) {
+            goToLogin();
+            return;
+        }
+        riderMessage.textContent = result.data.error || "Could not update this delivery.";
+    } catch (error) {
+        riderMessage.textContent = "Could not update this delivery. Please try again.";
+    }
+
+    button.disabled = false;
 }
 
-
-//  Run the function when a button is clicked
-for (let i = 0; i < markButtons.length; i++) {
-  markButtons[i].addEventListener('click', function () {
-    markDelivered(i);
-  });
+for (var i = 0; i < deliveryButtons.length; i++) {
+    deliveryButtons[i].addEventListener("click", function () {
+        updateDelivery(this);
+    });
 }

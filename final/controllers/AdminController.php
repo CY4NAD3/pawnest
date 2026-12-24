@@ -37,12 +37,12 @@ class AdminController
         ]);
     }
 
-    // guard for every admin API call: right role, and not idle for too long
-    private function apiGuard(): void
+    // guard for every admin AJAX action: right role, and not idle for too long
+    private function ajaxGuard(): void
     {
-        apiNeedRole(["admin"], $this->conn);
+        ajaxNeedRole(["admin"], $this->conn);
         if ($this->idleTooLong()) {
-            jsonOut(["error" => "Your session has expired. Please log in again."], 401);
+            ajaxJsonOut(["error" => "Your session has expired. Please log in again."], 401);
         }
     }
 
@@ -72,11 +72,11 @@ class AdminController
         return $_SESSION["admin_last_visit"];
     }
 
-    // ---------- JSON API ----------
+    // ---------- AJAX actions ----------
     // everything the dashboard shows, in one answer
-    public function apiData(): void
+    public function ajaxData(): void
     {
-        $this->apiGuard();
+        $this->ajaxGuard();
         $users = $this->users->all();
         $listings = $this->products->allForAdmin();
         $orders = $this->orders->all();
@@ -87,7 +87,7 @@ class AdminController
                 $pending++;
             }
         }
-        jsonOut([
+        ajaxJsonOut([
             "stats" => [
                 "users" => count($users), "pending" => $pending,
                 "orders" => count($orders), "revenue" => $this->orders->revenue()
@@ -101,73 +101,73 @@ class AdminController
     }
 
     // approve or reject a pending listing
-    public function apiListing(): void
+    public function ajaxListing(): void
     {
-        $this->apiGuard();
-        $data = jsonInput();
+        $this->ajaxGuard();
+        $data = ajaxJsonInput();
         $status = $data["status"] ?? "";
         if (!in_array($status, ["approved", "rejected"], true)) {
-            jsonOut(["error" => "Invalid status"], 400);
+            ajaxJsonOut(["error" => "Invalid status"], 400);
         }
         if (!$this->products->setStatus((int) ($data["id"] ?? 0), $status)) {
-            jsonOut(["error" => "Only a pending listing can be changed"], 404);
+            ajaxJsonOut(["error" => "Only a pending listing can be changed"], 404);
         }
-        jsonOut(["status" => $status]);
+        ajaxJsonOut(["status" => $status]);
     }
 
-    public function apiUser(): void
+    public function ajaxUser(): void
     {
-        $this->apiGuard();
-        $data = jsonInput();
+        $this->ajaxGuard();
+        $data = ajaxJsonInput();
         $status = $data["status"] ?? "";
         if (!in_array($status, ["active", "blocked"], true)) {
-            jsonOut(["error" => "Invalid status"], 400);
+            ajaxJsonOut(["error" => "Invalid status"], 400);
         }
         if (!$this->users->setStatus((int) ($data["id"] ?? 0), $status)) {
-            jsonOut(["error" => "User not found (an admin cannot be blocked)"], 404);
+            ajaxJsonOut(["error" => "User not found (an admin cannot be blocked)"], 404);
         }
-        jsonOut(["status" => $status]);
+        ajaxJsonOut(["status" => $status]);
     }
 
-    public function apiCategoryAdd(): void
+    public function ajaxCategoryAdd(): void
     {
-        $this->apiGuard();
-        $data = jsonInput();
+        $this->ajaxGuard();
+        $data = ajaxJsonInput();
         $problem = $this->categories->add((string) ($data["name"] ?? ""), (string) ($data["type"] ?? ""));
         if ($problem !== "") {
-            jsonOut(["error" => $problem], 400);
+            ajaxJsonOut(["error" => $problem], 400);
         }
-        jsonOut(["added" => true], 201);
+        ajaxJsonOut(["added" => true], 201);
     }
 
-    public function apiCategoryRemove(): void
+    public function ajaxCategoryRemove(): void
     {
-        $this->apiGuard();
-        $data = jsonInput();
+        $this->ajaxGuard();
+        $data = ajaxJsonInput();
         $problem = $this->categories->remove((int) ($data["id"] ?? 0));
         if ($problem !== "") {
-            jsonOut(["error" => $problem], 400);
+            ajaxJsonOut(["error" => $problem], 400);
         }
-        jsonOut(["removed" => true]);
+        ajaxJsonOut(["removed" => true]);
     }
 
-    public function apiOrderStatus(): void
+    public function ajaxOrderStatus(): void
     {
-        $this->apiGuard();
-        $data = jsonInput();
+        $this->ajaxGuard();
+        $data = ajaxJsonInput();
         if (!$this->orders->setStatus((int) ($data["id"] ?? 0), (string) ($data["status"] ?? ""))) {
-            jsonOut(["error" => "Order not found or invalid status"], 400);
+            ajaxJsonOut(["error" => "Order not found or invalid status"], 400);
         }
-        jsonOut(["status" => $data["status"]]);
+        ajaxJsonOut(["status" => $data["status"]]);
     }
 
-    public function apiAssignRider(): void
+    public function ajaxAssignRider(): void
     {
-        $this->apiGuard();
-        $data = jsonInput();
+        $this->ajaxGuard();
+        $data = ajaxJsonInput();
         if (!$this->orders->assignRider((int) ($data["order_id"] ?? 0), (int) ($data["rider_id"] ?? 0))) {
-            jsonOut(["error" => "Could not assign this rider"], 400);
+            ajaxJsonOut(["error" => "Could not assign this rider"], 400);
         }
-        jsonOut(["assigned" => true]);
+        ajaxJsonOut(["assigned" => true]);
     }
 }

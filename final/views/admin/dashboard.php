@@ -8,7 +8,7 @@
   <link rel="icon" href="PawNest_Assets/favicon/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/colors.css">
   <link rel="stylesheet" href="css/admin.css">
-  <script src="js/api.js" defer></script>
+  <script src="js/ajax.js" defer></script>
   <script src="js/admin.js" defer></script>
 </head>
 <body>

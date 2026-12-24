@@ -1,20 +1,54 @@
-// PawNest Rider Profile page JavaScript
+// rider-profile.js - saves the rider profile in the users table with AJAX.
 
-//  Get the things we need from the HTML
-const saveBtn  = document.getElementById('save-btn');
-const saveMsg  = document.getElementById('save-msg');
-const fullName = document.getElementById('full-name');
-const phone    = document.getElementById('phone');
+var profileForm = document.getElementById("rider-profile-form");
+var saveMessage = document.getElementById("save-msg");
+var fullName = document.getElementById("full-name");
+var phone = document.getElementById("phone");
+var area = document.getElementById("area");
+var saveButton = document.getElementById("save-btn");
 
-
-//  Save button
-// (this only checks the boxes and shows a message, nothing is stored yet)
-function saveProfile() {
-  if (fullName.value === '' || phone.value === '') {
-    saveMsg.innerHTML = 'Please fill in your name and phone';
-  } else {
-    saveMsg.innerHTML = 'Profile saved';
-  }
+function showProfileErrors(errors) {
+    var fields = ["name", "phone", "area", "vehicle"];
+    for (var i = 0; i < fields.length; i++) {
+        var errorBox = document.getElementById("error-" + fields[i]);
+        if (errorBox) {
+            errorBox.textContent = errors[fields[i]] || "";
+        }
+    }
 }
 
-saveBtn.addEventListener('click', saveProfile);
+async function saveProfile(event) {
+    event.preventDefault();
+    saveButton.disabled = true;
+    saveMessage.textContent = "";
+    showProfileErrors({});
+
+    var vehicleInput = document.querySelector('input[name="vehicle"]:checked');
+    var profile = {
+        name: fullName.value.trim(),
+        phone: phone.value.trim(),
+        area: area.value,
+        vehicle: vehicleInput ? vehicleInput.value : ""
+    };
+
+    try {
+        var result = await callAjax("index.php?action=ajax-rider-profile-save", "POST", profile);
+        if (result.status === 200) {
+            saveMessage.textContent = "Profile saved.";
+        } else if (result.status === 400) {
+            showProfileErrors(result.data.errors || {});
+            saveMessage.textContent = "Please correct the highlighted information.";
+        } else if (result.status === 401) {
+            goToLogin();
+            return;
+        } else {
+            saveMessage.textContent = result.data.error || "Could not save the profile.";
+        }
+    } catch (error) {
+        saveMessage.textContent = "Could not save the profile. Please try again.";
+    }
+
+    saveButton.disabled = false;
+}
+
+profileForm.addEventListener("submit", saveProfile);

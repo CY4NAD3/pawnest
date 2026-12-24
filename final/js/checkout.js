@@ -49,7 +49,7 @@ async function placeOrder(event) {
   }
 
   try {
-    var result = await callApi('api.php?action=checkout', 'POST', order);
+    var result = await callAjax('index.php?action=ajax-checkout', 'POST', order);
     if (result.status === 201) {
       window.location.href = 'index.php?action=orders&msg=placed';
       return;
