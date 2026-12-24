@@ -1,9 +1,9 @@
 <?php
-session_start();
-require_once __DIR__ . "/config.php";
+require_once __DIR__ . "/helpers.php";
+require_once __DIR__ . "/db.php";
 //Check login
 if (!isset($_SESSION["user_id"])) {
-    header("Location: Login.html");
+    header("Location: login.php");
     exit();
 }
 
@@ -281,6 +281,11 @@ foreach ($listings as $listing) {
                 Orders
             </a>
         </nav>
+
+        <form class="logout-form" method="post" action="index.php?action=logout">
+            <input type="hidden" name="csrf" value="<?= e(csrfToken()) ?>">
+            <button type="submit">Log out</button>
+        </form>
 
     </div>
 
