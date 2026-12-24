@@ -1,89 +1,104 @@
-// PawNest cart. Shared localStorage key used by the shop and cart pages.
-const CART_KEY = "pawnestCart";
-const money = value => "Tk " + Number(value).toLocaleString("en-BD");
+// cart.js - the cart page. The cart lives in the database; this page asks for it as JSON.
+// Prices come from the server, so the browser cannot change them.
 
-function readCart() {
-  try { return JSON.parse(localStorage.getItem(CART_KEY)) || []; }
-  catch (error) { return []; }
+var cartItems = document.getElementById('cart-items');
+var emptyCart = document.getElementById('empty-cart');
+var message = document.getElementById('checkout-message');
+
+async function loadCart() {
+  try {
+    var result = await callApi('api.php?action=cart', 'GET');
+    if (result.status === 401 || result.status === 403) {
+      goToLogin();
+      return;
+    }
+    showCart(result.data);
+    if (result.data.notice !== '') {
+      message.textContent = result.data.notice;
+    }
+  } catch (err) {
+    message.textContent = 'Could not load your cart. Please reload the page.';
+  }
 }
-function saveCart(cart) {
-  localStorage.setItem(CART_KEY, JSON.stringify(cart));
-  updateHeaderCount(cart);
+
+function showCart(cart) {
+  var quantity = 0;
+  for (var i = 0; i < cart.items.length; i++) {
+    quantity = quantity + cart.items[i].quantity;
+  }
+
+  document.getElementById('item-count').textContent = quantity + (quantity === 1 ? ' item' : ' items');
+  document.getElementById('subtotal').textContent = money(cart.subtotal);
+  document.getElementById('delivery').textContent = money(cart.delivery);
+  document.getElementById('total').textContent = money(cart.total);
+  document.getElementById('checkout-btn').disabled = cart.items.length === 0;
+  emptyCart.hidden = cart.items.length !== 0;
+
+  cartItems.innerHTML = '';
+  for (var j = 0; j < cart.items.length; j++) {
+    cartItems.appendChild(makeRow(cart.items[j]));
+  }
 }
-function updateHeaderCount(cart = readCart()) {
-  const count = cart.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
-  const badge = document.getElementById("cart-count");
-  if (badge) { badge.textContent = count; badge.style.display = count ? "block" : "none"; }
-}
 
-function renderCart() {
-  const cart = readCart();
-  const container = document.getElementById("cart-items");
-  const empty = document.getElementById("empty-cart");
-  const countLabel = document.getElementById("item-count");
-  const subtotal = cart.reduce((sum, item) => sum + Number(item.price) * Number(item.quantity), 0);
-  const quantity = cart.reduce((sum, item) => sum + Number(item.quantity), 0);
-  const delivery = cart.length ? 100 : 0;
+function makeRow(item) {
+  var row = makeEl('article', 'cart-row');
 
-  countLabel.textContent = `${quantity} item${quantity === 1 ? "" : "s"}`;
-  document.getElementById("subtotal").textContent = money(subtotal);
-  document.getElementById("delivery").textContent = money(delivery);
-  document.getElementById("total").textContent = money(subtotal + delivery);
-  document.getElementById("checkout-btn").disabled = cart.length === 0;
-  empty.hidden = cart.length !== 0;
-  container.innerHTML = "";
+  var imageBox = makeEl('div', 'item-image');
+  var img = document.createElement('img');
+  img.src = item.image;
+  img.alt = item.name;
+  imageBox.appendChild(img);
 
-  cart.forEach(item => {
-    const row = document.createElement("article");
-    row.className = "cart-row";
-    const image = item.image
-      ? `<img src="${escapeAttribute(item.image)}" alt="${escapeAttribute(item.name)}">`
-      : `<span class="emoji">🐾</span>`;
-    row.innerHTML = `
-      <div class="item-image">${image}</div>
-      <div>
-        <p class="item-name">${escapeHTML(item.name)}</p>
-        <p class="item-meta">${escapeHTML(item.category || "Pet shop item")}</p>
-        <div class="item-price">${money(item.price)} each</div>
-        <div class="quantity-control">
-          <button type="button" data-action="decrease" data-id="${escapeAttribute(item.id)}" aria-label="Decrease quantity">−</button>
-          <span>${Number(item.quantity)}</span>
-          <button type="button" data-action="increase" data-id="${escapeAttribute(item.id)}" aria-label="Increase quantity">+</button>
-        </div>
-      </div>
-      <div class="item-actions">
-        <div class="line-total">${money(Number(item.price) * Number(item.quantity))}</div>
-        <button class="remove-btn" type="button" data-action="remove" data-id="${escapeAttribute(item.id)}">Remove</button>
-      </div>`;
-    container.appendChild(row);
+  var minus = makeEl('button', '', '−');
+  minus.type = 'button';
+  minus.addEventListener('click', function () {
+    changeQuantity(item.id, item.quantity - 1);
   });
-  updateHeaderCount(cart);
+  var plus = makeEl('button', '', '+');
+  plus.type = 'button';
+  plus.addEventListener('click', function () {
+    changeQuantity(item.id, item.quantity + 1);
+  });
+  var control = makeEl('div', 'quantity-control');
+  control.appendChild(minus);
+  control.appendChild(makeEl('span', '', item.quantity));
+  control.appendChild(plus);
+
+  var details = makeEl('div');
+  details.appendChild(makeEl('p', 'item-name', item.name));
+  details.appendChild(makeEl('p', 'item-meta', item.category));
+  details.appendChild(makeEl('div', 'item-price', money(item.price) + ' each'));
+  details.appendChild(control);
+
+  var remove = makeEl('button', 'remove-btn', 'Remove');
+  remove.type = 'button';
+  remove.addEventListener('click', function () {
+    removeItem(item.id);
+  });
+  var actions = makeEl('div', 'item-actions');
+  actions.appendChild(makeEl('div', 'line-total', money(item.line_total)));
+  actions.appendChild(remove);
+
+  row.appendChild(imageBox);
+  row.appendChild(details);
+  row.appendChild(actions);
+  return row;
 }
 
-function escapeHTML(value) {
-  return String(value).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+async function changeQuantity(productId, quantity) {
+  var result = await callApi('api.php?action=cart-update', 'POST', { product_id: productId, quantity: quantity });
+  message.textContent = result.status === 200 ? '' : result.data.error;
+  loadCart();
 }
-function escapeAttribute(value) { return escapeHTML(value).replace(/`/g, "&#96;"); }
 
-document.getElementById("cart-items").addEventListener("click", event => {
-  const button = event.target.closest("button[data-action]");
-  if (!button) return;
-  const cart = readCart();
-  const item = cart.find(product => String(product.id) === button.dataset.id);
-  if (!item) return;
-  if (button.dataset.action === "increase") item.quantity++;
-  if (button.dataset.action === "decrease") item.quantity--;
-  let updated = cart.filter(product => product.quantity > 0);
-  if (button.dataset.action === "remove") updated = cart.filter(product => String(product.id) !== button.dataset.id);
-  saveCart(updated);
-  renderCart();
+async function removeItem(productId) {
+  await callApi('api.php?action=cart-remove', 'POST', { product_id: productId });
+  message.textContent = '';
+  loadCart();
+}
+
+document.getElementById('checkout-btn').addEventListener('click', function () {
+  window.location.href = 'index.php?action=checkout';
 });
 
-document.getElementById("checkout-btn").addEventListener("click", () => {
-  const cart = readCart();
-  if (!cart.length) return;
-  document.getElementById("checkout-message").textContent =
-    "Cart is ready. Connect this button to your checkout/order page when that module is available.";
-});
-
-renderCart();
+loadCart();

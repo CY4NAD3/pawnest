@@ -1,109 +1,352 @@
-// PawNest Admin Dashboard - front-end demo data stored in localStorage.
-// Replace this demo storage layer with PHP/MySQL API calls in the final backend version.
-const DB_KEY = "pawnestAdminData";
-const CART_KEY = "pawnestCart";
-const defaultData = {
-  users: [
-    {id:1,name:"Ayesha Rahman",email:"ayesha@example.com",role:"Customer",status:"Active"},
-    {id:2,name:"Tanvir Hasan",email:"tanvir@example.com",role:"Seller",status:"Active"},
-    {id:3,name:"Nusrat Jahan",email:"nusrat@example.com",role:"Customer",status:"Active"},
-    {id:4,name:"Rafi Ahmed",email:"rafi@example.com",role:"Rider",status:"Active"}
-  ],
-  listings: [
-    {id:101,name:"Golden Retriever Puppy",seller:"Tanvir Hasan",category:"Dogs",price:25000,status:"Pending"},
-    {id:102,name:"Premium Cat Food",seller:"Pet House",category:"Food",price:1800,status:"Pending"},
-    {id:103,name:"Cat Scratching Post",seller:"Tanvir Hasan",category:"Accessories",price:1200,status:"Approved"}
-  ],
-  orders: [
-    {id:"PN-1001",customer:"Ayesha Rahman",date:"2026-11-16",items:"Golden Retriever Puppy",total:25000,status:"Processing",address:"Dhanmondi, Dhaka",rider:""},
-    {id:"PN-1002",customer:"Nusrat Jahan",date:"2026-11-17",items:"Premium Cat Food × 2",total:3600,status:"Delivered",address:"Uttara, Dhaka",rider:"Rafi Ahmed"},
-    {id:"PN-1003",customer:"Ayesha Rahman",date:"2026-11-18",items:"Cat Scratching Post",total:1200,status:"Pending",address:"Mirpur, Dhaka",rider:""}
-  ],
-  categories:["Dogs","Cats","Food","Accessories"]
+// admin.js - the admin dashboard. All data comes from api.php as JSON (AJAX).
+// After every change the page asks the server for the fresh data and draws it again.
+
+var data = null;
+
+var statusText = {
+  pending: 'Pending', approved: 'Approved', rejected: 'Rejected', active: 'Active', blocked: 'Blocked',
+  processing: 'Processing', ready: 'Ready', picked_up: 'Picked up',
+  out_for_delivery: 'Out for delivery', delivered: 'Delivered', cancelled: 'Cancelled'
 };
-function loadData(){
-  try { const saved=JSON.parse(localStorage.getItem(DB_KEY)); return saved || structuredClone(defaultData); }
-  catch(e){ return JSON.parse(JSON.stringify(defaultData)); }
-}
-let data=loadData();
-function saveData(){localStorage.setItem(DB_KEY,JSON.stringify(data));}
-const money=n=>"Tk "+Number(n).toLocaleString("en-BD");
-const safe=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function statusTag(status){return `<span class="status ${String(status).toLowerCase()}">${safe(status)}</span>`;}
-function showMessage(message){const el=document.getElementById("admin-message");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2200);}
+var orderStatuses = ['pending', 'processing', 'ready', 'picked_up', 'out_for_delivery', 'delivered', 'cancelled'];
+var titles = {
+  dashboard: 'Dashboard Overview', listings: 'Listing Management', users: 'User Management',
+  categories: 'Category Management', orders: 'Order Management', riders: 'Rider Assignment'
+};
 
-function navigate(view){
-  document.querySelectorAll(".view").forEach(el=>el.classList.toggle("active",el.id==="view-"+view));
-  document.querySelectorAll(".side-link").forEach(el=>el.classList.toggle("active",el.dataset.view===view));
-  const names={dashboard:"Dashboard Overview",listings:"Listing Management",users:"User Management",categories:"Category Management",orders:"Order Management",riders:"Rider Assignment"};
-  document.getElementById("page-title").textContent=names[view]||"Admin Dashboard";
+// ---------- small helpers ----------
+function statusTag(status) {
+  return makeEl('span', 'status ' + status, statusText[status] || status);
 }
-document.querySelectorAll(".side-link").forEach(btn=>btn.addEventListener("click",()=>navigate(btn.dataset.view)));
-document.querySelectorAll("[data-go]").forEach(btn=>btn.addEventListener("click",()=>navigate(btn.dataset.go)));
 
-function renderDashboard(){
-  document.getElementById("stat-users").textContent=data.users.length;
-  document.getElementById("stat-pending").textContent=data.listings.filter(x=>x.status==="Pending").length;
-  document.getElementById("stat-orders").textContent=data.orders.length;
-  const revenue=data.orders.filter(x=>x.status==="Delivered").reduce((sum,x)=>sum+Number(x.total),0);
-  document.getElementById("stat-revenue").textContent=money(revenue);
-  document.getElementById("recent-orders").innerHTML=data.orders.slice(-5).reverse().map(o=>`<tr><td>${safe(o.id)}</td><td>${safe(o.customer)}</td><td>${safe(o.date)}</td><td>${money(o.total)}</td><td>${statusTag(o.status)}</td></tr>`).join("")||emptyRow(5);
-  const pending=data.listings.filter(x=>x.status==="Pending");
-  document.getElementById("pending-preview").innerHTML=pending.length?pending.slice(0,3).map(x=>`<p>🐾 <strong>${safe(x.name)}</strong> — ${safe(x.seller)} <span style="float:right">${money(x.price)}</span></p>`).join(""):"<p class='empty-row'>No pending listings.</p>";
+function textCell(text) {
+  return makeEl('td', '', text);
 }
-function emptyRow(cols){return `<tr><td colspan="${cols}" class="empty-row">No records found.</td></tr>`;}
 
-function renderListings(){
-  document.getElementById("listings-table").innerHTML=data.listings.map(x=>`<tr><td><strong>${safe(x.name)}</strong></td><td>${safe(x.seller)}</td><td>${safe(x.category)}</td><td>${money(x.price)}</td><td>${statusTag(x.status)}</td><td>${x.status==="Pending"?`<button class="action-btn approve" data-listing="${x.id}" data-status="Approved">Approve</button><button class="action-btn reject" data-listing="${x.id}" data-status="Rejected">Reject</button>`:"—"}</td></tr>`).join("")||emptyRow(6);
+function emptyRow(tbody, columns, text) {
+  var row = document.createElement('tr');
+  var cell = makeEl('td', 'empty-row', text);
+  cell.colSpan = columns;
+  row.appendChild(cell);
+  tbody.appendChild(row);
 }
-document.getElementById("listings-table").addEventListener("click",e=>{
-  const btn=e.target.closest("[data-listing]");if(!btn)return;
-  const item=data.listings.find(x=>x.id===Number(btn.dataset.listing));if(!item)return;
-  item.status=btn.dataset.status;saveData();renderAll();showMessage(`Listing ${item.status.toLowerCase()}.`);
+
+function actionButton(text, className, onClick) {
+  var button = makeEl('button', 'action-btn ' + className, text);
+  button.type = 'button';
+  button.addEventListener('click', onClick);
+  return button;
+}
+
+var toastTimer = null;
+function showMessage(text) {
+  var box = document.getElementById('admin-message');
+  box.textContent = text;
+  box.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () {
+    box.classList.remove('show');
+  }, 2500);
+}
+
+// send a change to the server, then load everything again
+async function sendChange(action, body, okText) {
+  var result = await callApi('api.php?action=' + action, 'POST', body);
+  if (result.status === 200 || result.status === 201) {
+    showMessage(okText);
+  } else {
+    showMessage(result.data.error);
+  }
+  loadData();
+}
+
+// ---------- load and draw ----------
+async function loadData() {
+  try {
+    var result = await callApi('api.php?action=admin-data', 'GET');
+    if (result.status === 401 || result.status === 403) {
+      window.location.href = 'index.php?action=login';
+      return;
+    }
+    data = result.data;
+    renderAll();
+  } catch (err) {
+    showMessage('Could not load the data. Please reload the page.');
+  }
+}
+
+function renderAll() {
+  renderStats();
+  renderRecentOrders();
+  renderPendingPreview();
+  renderListings();
+  renderUsers();
+  renderCategories();
+  renderOrders();
+  renderRiders();
+}
+
+function renderStats() {
+  document.getElementById('stat-users').textContent = data.stats.users;
+  document.getElementById('stat-pending').textContent = data.stats.pending;
+  document.getElementById('stat-orders').textContent = data.stats.orders;
+  document.getElementById('stat-revenue').textContent = money(data.stats.revenue);
+}
+
+function renderRecentOrders() {
+  var tbody = document.getElementById('recent-orders');
+  tbody.innerHTML = '';
+  for (var i = 0; i < data.orders.length && i < 4; i++) {
+    var o = data.orders[i];
+    var row = document.createElement('tr');
+    row.appendChild(textCell('#' + o.order_id));
+    row.appendChild(textCell(o.customer));
+    row.appendChild(textCell(o.created_at.substring(0, 10)));
+    row.appendChild(textCell(money(o.total_amount)));
+    var cell = document.createElement('td');
+    cell.appendChild(statusTag(o.status));
+    row.appendChild(cell);
+    tbody.appendChild(row);
+  }
+  if (data.orders.length === 0) {
+    emptyRow(tbody, 5, 'No orders yet.');
+  }
+}
+
+function renderPendingPreview() {
+  var box = document.getElementById('pending-preview');
+  box.innerHTML = '';
+  var found = 0;
+  for (var i = 0; i < data.listings.length; i++) {
+    var l = data.listings[i];
+    if (l.status === 'pending') {
+      box.appendChild(makeEl('p', '', l.name + ' · ' + l.seller + ' · ' + money(l.price)));
+      found++;
+    }
+  }
+  if (found === 0) {
+    box.appendChild(makeEl('p', '', 'No pending listings.'));
+  }
+}
+
+function renderListings() {
+  var tbody = document.getElementById('listings-table');
+  tbody.innerHTML = '';
+  for (var i = 0; i < data.listings.length; i++) {
+    tbody.appendChild(makeListingRow(data.listings[i]));
+  }
+  if (data.listings.length === 0) {
+    emptyRow(tbody, 6, 'No listings yet.');
+  }
+}
+
+function makeListingRow(l) {
+  var row = document.createElement('tr');
+  var nameCell = document.createElement('td');
+  nameCell.appendChild(makeEl('strong', '', l.name));
+  var statusCell = document.createElement('td');
+  statusCell.appendChild(statusTag(l.status));
+  var actionCell = document.createElement('td');
+
+  if (l.status === 'pending') {
+    actionCell.appendChild(actionButton('Approve', 'approve', function () {
+      sendChange('admin-listing', { id: l.product_id, status: 'approved' }, 'Listing approved.');
+    }));
+    actionCell.appendChild(actionButton('Reject', 'reject', function () {
+      sendChange('admin-listing', { id: l.product_id, status: 'rejected' }, 'Listing rejected.');
+    }));
+  } else {
+    actionCell.textContent = '—';
+  }
+
+  row.appendChild(nameCell);
+  row.appendChild(textCell(l.seller));
+  row.appendChild(textCell(l.category));
+  row.appendChild(textCell(money(l.price)));
+  row.appendChild(statusCell);
+  row.appendChild(actionCell);
+  return row;
+}
+
+function renderUsers() {
+  var tbody = document.getElementById('users-table');
+  tbody.innerHTML = '';
+  for (var i = 0; i < data.users.length; i++) {
+    tbody.appendChild(makeUserRow(data.users[i]));
+  }
+}
+
+function makeUserRow(u) {
+  var row = document.createElement('tr');
+  var nameCell = document.createElement('td');
+  nameCell.appendChild(makeEl('strong', '', u.name));
+  var statusCell = document.createElement('td');
+  statusCell.appendChild(statusTag(u.status));
+  var actionCell = document.createElement('td');
+
+  if (u.role === 'admin') {
+    actionCell.textContent = '—';
+  } else if (u.status === 'active') {
+    actionCell.appendChild(actionButton('Block', 'danger', function () {
+      sendChange('admin-user', { id: u.user_id, status: 'blocked' }, 'User blocked.');
+    }));
+  } else {
+    actionCell.appendChild(actionButton('Activate', 'approve', function () {
+      sendChange('admin-user', { id: u.user_id, status: 'active' }, 'User activated.');
+    }));
+  }
+
+  row.appendChild(nameCell);
+  row.appendChild(textCell(u.email));
+  row.appendChild(textCell(u.role));
+  row.appendChild(statusCell);
+  row.appendChild(actionCell);
+  return row;
+}
+
+function renderCategories() {
+  var list = document.getElementById('category-list');
+  list.innerHTML = '';
+  for (var i = 0; i < data.categories.length; i++) {
+    list.appendChild(makeChip(data.categories[i]));
+  }
+}
+
+function makeChip(c) {
+  var chip = makeEl('span', 'category-chip', c.name + ' (' + (c.type === 'pet' ? 'pets' : 'supplies') + ')');
+  var button = makeEl('button', '', '×');
+  button.type = 'button';
+  button.addEventListener('click', function () {
+    if (confirm('Remove the category "' + c.name + '"?')) {
+      sendChange('admin-category-remove', { id: c.category_id }, 'Category removed.');
+    }
+  });
+  chip.appendChild(button);
+  return chip;
+}
+
+function renderOrders() {
+  var tbody = document.getElementById('orders-table');
+  tbody.innerHTML = '';
+  for (var i = 0; i < data.orders.length; i++) {
+    tbody.appendChild(makeOrderRow(data.orders[i]));
+  }
+  if (data.orders.length === 0) {
+    emptyRow(tbody, 6, 'No orders yet.');
+  }
+}
+
+function makeOrderRow(o) {
+  var row = document.createElement('tr');
+  var statusCell = document.createElement('td');
+  statusCell.appendChild(statusTag(o.status));
+
+  var select = document.createElement('select');
+  for (var i = 0; i < orderStatuses.length; i++) {
+    var option = makeEl('option', '', statusText[orderStatuses[i]]);
+    option.value = orderStatuses[i];
+    option.selected = orderStatuses[i] === o.status;
+    select.appendChild(option);
+  }
+  select.addEventListener('change', function () {
+    sendChange('admin-order-status', { id: o.order_id, status: select.value }, 'Order status updated.');
+  });
+  var selectCell = document.createElement('td');
+  selectCell.appendChild(select);
+
+  row.appendChild(textCell('#' + o.order_id));
+  row.appendChild(textCell(o.customer));
+  row.appendChild(textCell(o.items));
+  row.appendChild(textCell(money(o.total_amount)));
+  row.appendChild(statusCell);
+  row.appendChild(selectCell);
+  return row;
+}
+
+function renderRiders() {
+  var tbody = document.getElementById('riders-table');
+  tbody.innerHTML = '';
+  for (var i = 0; i < data.orders.length; i++) {
+    var o = data.orders[i];
+    // a finished or cancelled order cannot get a new rider
+    if (o.status !== 'delivered' && o.status !== 'cancelled') {
+      tbody.appendChild(makeRiderRow(o));
+    }
+  }
+  if (tbody.children.length === 0) {
+    emptyRow(tbody, 5, 'No orders waiting for a rider.');
+  }
+}
+
+function makeRiderRow(o) {
+  var row = document.createElement('tr');
+  var select = document.createElement('select');
+  var none = makeEl('option', '', 'Not assigned');
+  none.value = 0;
+  select.appendChild(none);
+  for (var i = 0; i < data.riders.length; i++) {
+    var option = makeEl('option', '', data.riders[i].name);
+    option.value = data.riders[i].user_id;
+    option.selected = data.riders[i].user_id === o.rider_id;
+    select.appendChild(option);
+  }
+  var selectCell = document.createElement('td');
+  selectCell.appendChild(select);
+
+  var actionCell = document.createElement('td');
+  actionCell.appendChild(actionButton('Assign', 'neutral', function () {
+    sendChange('admin-assign-rider', { order_id: o.order_id, rider_id: Number(select.value) }, 'Rider updated.');
+  }));
+
+  row.appendChild(textCell('#' + o.order_id));
+  row.appendChild(textCell(o.customer));
+  row.appendChild(textCell(o.delivery_type === 'home' ? o.delivery_address : 'Shop pickup'));
+  row.appendChild(selectCell);
+  row.appendChild(actionCell);
+  return row;
+}
+
+// ---------- menu and category form ----------
+function showView(view) {
+  var views = document.getElementsByClassName('view');
+  var links = document.getElementsByClassName('side-link');
+  for (var i = 0; i < views.length; i++) {
+    views[i].classList.remove('active');
+  }
+  for (var j = 0; j < links.length; j++) {
+    links[j].classList.toggle('active', links[j].dataset.view === view);
+  }
+  document.getElementById('view-' + view).classList.add('active');
+  document.getElementById('page-title').textContent = titles[view];
+
+  // COOKIE: remember the open tab for 30 days. AdminController.php reads it
+  document.cookie = 'pn_admin_tab=' + view + '; max-age=2592000; path=/; SameSite=Lax';
+}
+
+var sideLinks = document.getElementsByClassName('side-link');
+for (var i = 0; i < sideLinks.length; i++) {
+  sideLinks[i].addEventListener('click', function () {
+    showView(this.dataset.view);
+  });
+}
+var goButtons = document.querySelectorAll('[data-go]');
+for (var j = 0; j < goButtons.length; j++) {
+  goButtons[j].addEventListener('click', function () {
+    showView(this.dataset.go);
+  });
+}
+
+document.getElementById('category-form').addEventListener('submit', function (event) {
+  event.preventDefault();
+  var name = document.getElementById('category-name');
+  if (name.value.trim() === '') {
+    showMessage('Please type a category name.');
+    return;
+  }
+  sendChange('admin-category-add', { name: name.value.trim(), type: document.getElementById('category-type').value }, 'Category added.');
+  name.value = '';
 });
 
-function renderUsers(){
-  document.getElementById("users-table").innerHTML=data.users.map(u=>`<tr><td><strong>${safe(u.name)}</strong></td><td>${safe(u.email)}</td><td>${safe(u.role)}</td><td>${statusTag(u.status)}</td><td><button class="action-btn ${u.status==="Active"?"danger":"approve"}" data-user="${u.id}">${u.status==="Active"?"Block":"Activate"}</button></td></tr>`).join("")||emptyRow(5);
-}
-document.getElementById("users-table").addEventListener("click",e=>{
-  const btn=e.target.closest("[data-user]");if(!btn)return;
-  const user=data.users.find(x=>x.id===Number(btn.dataset.user));if(!user)return;
-  user.status=user.status==="Active"?"Blocked":"Active";saveData();renderAll();showMessage(`User ${user.status.toLowerCase()}.`);
-});
+showView(document.getElementById('admin-main').dataset.tab);   // open the tab from the cookie
 
-function renderCategories(){
-  document.getElementById("category-list").innerHTML=data.categories.map((c,i)=>`<span class="category-chip">${safe(c)}<button type="button" aria-label="Remove ${safe(c)}" data-category="${i}">×</button></span>`).join("")||"<p>No categories yet.</p>";
-}
-document.getElementById("category-form").addEventListener("submit",e=>{
-  e.preventDefault();const input=document.getElementById("category-name");const name=input.value.trim();
-  if(!name)return;
-  if(data.categories.some(c=>c.toLowerCase()===name.toLowerCase())){showMessage("This category already exists.");return;}
-  data.categories.push(name);saveData();input.value="";renderAll();showMessage("Category added.");
-});
-document.getElementById("category-list").addEventListener("click",e=>{
-  const btn=e.target.closest("[data-category]");if(!btn)return;
-  data.categories.splice(Number(btn.dataset.category),1);saveData();renderAll();showMessage("Category removed.");
-});
-
-function renderOrders(){
-  const statuses=["Pending","Processing","Shipped","Delivered","Cancelled"];
-  document.getElementById("orders-table").innerHTML=data.orders.map(o=>`<tr><td><strong>${safe(o.id)}</strong></td><td>${safe(o.customer)}</td><td>${safe(o.items)}</td><td>${money(o.total)}</td><td>${statusTag(o.status)}</td><td><select data-order-status="${safe(o.id)}">${statuses.map(s=>`<option ${o.status===s?"selected":""}>${s}</option>`).join("")}</select></td></tr>`).join("")||emptyRow(6);
-}
-document.getElementById("orders-table").addEventListener("change",e=>{
-  const id=e.target.dataset.orderStatus;if(!id)return;
-  const order=data.orders.find(o=>o.id===id);if(!order)return;
-  order.status=e.target.value;saveData();renderAll();showMessage("Order status updated.");
-});
-
-function renderRiders(){
-  const riders=data.users.filter(u=>u.role==="Rider"&&u.status==="Active");
-  document.getElementById("riders-table").innerHTML=data.orders.map(o=>`<tr><td><strong>${safe(o.id)}</strong></td><td>${safe(o.customer)}</td><td>${safe(o.address||"Not provided")}</td><td>${safe(o.rider||"Not assigned")}</td><td><select data-rider-order="${safe(o.id)}"><option value="">Unassigned</option>${riders.map(r=>`<option ${o.rider===r.name?"selected":""}>${safe(r.name)}</option>`).join("")}</select></td></tr>`).join("")||emptyRow(5);
-}
-document.getElementById("riders-table").addEventListener("change",e=>{
-  const id=e.target.dataset.riderOrder;if(!id)return;
-  const order=data.orders.find(o=>o.id===id);if(!order)return;
-  order.rider=e.target.value;saveData();renderAll();showMessage(order.rider?"Rider assigned successfully.":"Rider assignment removed.");
-});
-
-function renderAll(){renderDashboard();renderListings();renderUsers();renderCategories();renderOrders();renderRiders();}
-renderAll();
+loadData();
