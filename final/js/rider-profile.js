@@ -1,38 +1,54 @@
-// rider-profile.js - saves the rider profile with AJAX (no page reload)
+// rider-profile.js - saves the rider profile in the users table with AJAX.
 
-var saveBtn = document.getElementById('save-btn');
-var saveMsg = document.getElementById('save-msg');
+var profileForm = document.getElementById("rider-profile-form");
+var saveMessage = document.getElementById("save-msg");
+var fullName = document.getElementById("full-name");
+var phone = document.getElementById("phone");
+var area = document.getElementById("area");
+var saveButton = document.getElementById("save-btn");
 
-async function saveProfile() {
-  var fullName = document.getElementById('full-name').value.trim();
-  var phone = document.getElementById('phone').value.trim();
-  var vehicle = document.querySelector('input[name="vehicle"]:checked');
-
-  // quick check in the browser; the server checks again
-  if (fullName === '' || phone === '') {
-    saveMsg.textContent = 'Please fill in your name and phone';
-    return;
-  }
-
-  var body = {
-    name: fullName,
-    phone: phone,
-    area: document.getElementById('area').value,
-    vehicle: vehicle ? vehicle.value : ''
-  };
-
-  var result = await callApi('api.php?action=rider-profile-save', 'POST', body);
-  if (result.status === 200) {
-    saveMsg.textContent = 'Profile saved';
-  } else if (result.data.errors) {
-    // show the first message the server sent
-    for (var key in result.data.errors) {
-      saveMsg.textContent = result.data.errors[key];
-      break;
+function showProfileErrors(errors) {
+    var fields = ["name", "phone", "area", "vehicle"];
+    for (var i = 0; i < fields.length; i++) {
+        var errorBox = document.getElementById("error-" + fields[i]);
+        if (errorBox) {
+            errorBox.textContent = errors[fields[i]] || "";
+        }
     }
-  } else {
-    saveMsg.textContent = result.data.error;
-  }
 }
 
-saveBtn.addEventListener('click', saveProfile);
+async function saveProfile(event) {
+    event.preventDefault();
+    saveButton.disabled = true;
+    saveMessage.textContent = "";
+    showProfileErrors({});
+
+    var vehicleInput = document.querySelector('input[name="vehicle"]:checked');
+    var profile = {
+        name: fullName.value.trim(),
+        phone: phone.value.trim(),
+        area: area.value,
+        vehicle: vehicleInput ? vehicleInput.value : ""
+    };
+
+    try {
+        var result = await callAjax("index.php?action=ajax-rider-profile-save", "POST", profile);
+        if (result.status === 200) {
+            saveMessage.textContent = "Profile saved.";
+        } else if (result.status === 400) {
+            showProfileErrors(result.data.errors || {});
+            saveMessage.textContent = "Please correct the highlighted information.";
+        } else if (result.status === 401) {
+            goToLogin();
+            return;
+        } else {
+            saveMessage.textContent = result.data.error || "Could not save the profile.";
+        }
+    } catch (error) {
+        saveMessage.textContent = "Could not save the profile. Please try again.";
+    }
+
+    saveButton.disabled = false;
+}
+
+profileForm.addEventListener("submit", saveProfile);
