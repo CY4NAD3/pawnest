@@ -148,6 +148,10 @@ function ajaxJsonOut($data, $status = 200) {
     exit;
 }
 
+function jsonOut($data, $status = 200) {
+    ajaxJsonOut($data, $status);
+}
+
 function ajaxJsonInput() {
     $data = json_decode(file_get_contents("php://input"), true);
     return is_array($data) ? $data : [];

@@ -26,7 +26,7 @@
     </nav>
 
     <div class="header-right">
-      <input type="text" id="search" placeholder="Search pets and supplies">
+      <input type="text" id="search" placeholder="Search pets and supplies" value="<?= e($searchValue) ?>">
       <a href="<?= url("cart") ?>" class="cart">🛒<span id="cart-count">0</span></a>
 <?php if (currentUser() === null): ?>
       <a href="login.php" class="login-btn">Login</a>

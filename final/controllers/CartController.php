@@ -193,6 +193,11 @@ class CartController
         ajaxJsonOut(["count" => $this->countFor($user === null ? 0 : $user["id"])]);
     }
 
+    public function apiCartCount(): void
+    {
+        $this->ajaxCartCount();
+    }
+
     public function ajaxAdd(): void
     {
         $id = $this->customerId();
@@ -202,6 +207,11 @@ class CartController
             ajaxJsonOut(["error" => $problem], 400);
         }
         ajaxJsonOut(["count" => $this->countFor($id)], 201);
+    }
+
+    public function apiAdd(): void
+    {
+        $this->ajaxAdd();
     }
 
     public function ajaxUpdate(): void
