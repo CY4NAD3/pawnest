@@ -13,9 +13,9 @@ class Order
     public const STATUSES = ["pending", "processing", "ready", "picked_up", "out_for_delivery", "delivered", "cancelled"];
 
     // The text part used in order lists: "Golden Pup, Dog Food 5kg × 2".
-    private const ITEM_LIST = "GROUP_CONCAT(CONCAT(p.name, IF(oi.quantity > 1, CONCAT(' × ', oi.quantity), '') ORDER BY oi.order_item_id SEPARATOR ', ')";
-    private const RIDER_ACTIVE_ITEMS = "GROUP_CONCAT(CONCAT(p.name, IF(c.name = 'Cats', ' (cat)', ''), IF(oi.quantity > 1, CONCAT(' × ', oi.quantity), '') ORDER BY oi.order_item_id SEPARATOR ', ')";
-    private const RIDER_HISTORY_ITEMS = "GROUP_CONCAT(CONCAT(p.name, IF(c.name = 'Dogs', CONCAT(' (', p.breed, ')'), IF(c.name = 'Cats', ' (cat)', '')), IF(oi.quantity > 1, CONCAT(' × ', oi.quantity), '') ORDER BY oi.order_item_id SEPARATOR ', ')";
+    private const ITEM_LIST = "GROUP_CONCAT(CONCAT(p.name, IF(oi.quantity > 1, CONCAT(' × ', oi.quantity), '')) ORDER BY oi.order_item_id SEPARATOR ', ')";
+    private const RIDER_ACTIVE_ITEMS = "GROUP_CONCAT(CONCAT(p.name, IF(c.name = 'Cats', ' (cat)', ''), IF(oi.quantity > 1, CONCAT(' × ', oi.quantity), '')) ORDER BY oi.order_item_id SEPARATOR ', ')";
+    private const RIDER_HISTORY_ITEMS = "GROUP_CONCAT(CONCAT(p.name, IF(c.name = 'Dogs', CONCAT(' (', p.breed, ')'), IF(c.name = 'Cats', ' (cat)', '')), IF(oi.quantity > 1, CONCAT(' × ', oi.quantity), '')) ORDER BY oi.order_item_id SEPARATOR ', ')";
 
     public function __construct(mysqli $conn)
     {
