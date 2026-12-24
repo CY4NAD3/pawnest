@@ -39,7 +39,7 @@ pawnest/
 │   ├── AdminController.php   admin dashboard + admin API
 │   └── RiderController.php   rider pages + deliveries / profile API
 ├── models/              data and rules: all SQL is here, nothing is printed
-│   ├── User.php  Category.php  Product.php  Cart.php  Order.php
+│   ├── User.php  Category.php  Product.php  Cart.php  GuestCart.php  Order.php
 ├── views/               HTML only (escaped with e()), one file per page + partials/
 ├── js/                  api.js (shared AJAX helper) + one file per page
 ├── css/                 your original CSS files (a few lines added at the end of some)
@@ -54,7 +54,7 @@ pawnest/
 |---|---|
 | `*.html` pages | `index.php?action=...` pages built by controllers and views |
 | Products written inside the HTML / JS arrays | `products` table. The shop asks `api.php?action=products` (AJAX, JSON) with the filters; MySQL filters, sorts and pages |
-| Cart in `localStorage` | `cart_items` table. Needs a customer login. The cart stores only product id and quantity; **prices always come from the database** |
+| Cart in `localStorage` | `cart_items` table for a customer, the session for a guest (login is needed only at checkout). The cart stores only product id and quantity; **prices always come from the database** |
 | Fake login (password `PawNest123` written in the JS) | Real login: `password_hash` / `password_verify`, session, role from the database, 3 wrong tries lock the form for 1 minute |
 | Role chosen on the login page | The role is read from the database (nobody can pick "admin"). Register offers customer or seller only |
 | Seller / admin / rider data in JS arrays | Loaded and saved through the JSON API |
@@ -87,6 +87,17 @@ New pages: checkout and "My orders" (the mid cart had no checkout), and the rese
 ## Changes to make in the ER diagram
 
 `users`: add `gender`, `status`, `delivery_area`, `vehicle`. `categories`: add `type` (pet / supply). `products`: age is stored as `age_months`, `type` is read from the category, status also has `removed`. `orders`: add `delivery_type`, `delivery_address`, `rider_id`, `delivered_at`, more statuses. New table `password_resets`.
+
+## Sessions, cookies, AJAX and JSON in the Admin and Cart sections
+
+| Topic | Admin | Cart |
+|---|---|---|
+| Session | `admin_last_active`: logged out after 15 idle minutes. `admin_last_visit`: the text in the top bar | `guest_cart`: a visitor's cart, moved to `cart_items` after login. `cart_notice`: a message shown once |
+| Cookie | `pn_admin_tab`: the last open tab (30 days, written in JS, read in PHP). `pn_admin_visit`: time of the last visit | `pn_delivery`: the last delivery type, chosen again at the next checkout (30 days) |
+| AJAX + JSON | `admin-data` and all `admin-...` calls | `cart`, `cart-count`, `cart-add`, `cart-update`, `cart-remove`, `checkout` |
+| Database | `User`, `Product`, `Category`, `Order` models | `Cart`, `GuestCart` (prices and stock), `Order::create` (transaction) |
+
+Cookies never hold a price, a role or a password, and their values are checked against a list or a pattern before use.
 
 ## Known gaps (not done yet)
 
