@@ -4,17 +4,17 @@
         <meta charset = "UTF-8">
         <title>PawNest-Register</title>
         <link rel="icon" href="PawNest_Assets/favicon/favicon.svg" type="image/svg+xml">
-        <link rel="stylesheet" href="css\login_register.css">
+        <link rel="stylesheet" href="css/login_register.css">
     </head>
     <body class = "container">
         <div class = "welcomeSection">
 
             <div class = "logo">
-                <img src = "PawNest_Assets\logo\logo-horizontal-white.png" alt ="PawNest Logo">
+                <img src="PawNest_Assets/logo/logo-horizontal-white.png" alt="PawNest Logo">
             </div>
 
             <div class = "heroDog">
-                <img src = "PawNest_Assets\mascots\hero-dog-and-cat.png" alt = "Dog and Cat">
+                <img src="PawNest_Assets/mascots/hero-dog-and-cat.png" alt="Dog and Cat">
             </div>
             
             <div class = "welcomeText">
@@ -32,14 +32,13 @@
 
                     <div class="form-group">
                         <label for="name">Full Name</label>
-                        <input type="text" id="name" name="name" placeholder="Enter your full name">
+                        <input type="text" id="name" name="name" placeholder="Enter your full name" required>
                         <span class="error" id="nameError"></span>
                     </div>                      
 
-
                     <div class="form-group">
                         <label for="email">Email</label>
-                        <input type="text" id="email" name="email" placeholder="you@email.com"required>
+                        <input type="email" id="email" name="email" placeholder="you@email.com" required>
                         <span class ="error" id="emailError"></span>
                     </div>
 
@@ -51,8 +50,25 @@
 
                     <div class="form-group">
                         <label for="confirmPassword">Confirm Password</label>
-                        <input type="password" id="confirmPassword" name="confirmPassword" placeholder="Confirm your password">
+                        <input type="password" id="confirmPassword" name="confirmPassword" placeholder="Confirm your password" required>
                         <span class="error" id="confirmPasswordError"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Select Your Role</label>
+                        <div class="options">
+                            <label>
+                                <input type="radio" name="role" value="customer">Customer
+                            </label>
+                            <label>
+                                <input type="radio" name="role" value="seller">Seller
+                            </label>
+                            <label>
+                                <input type="radio" name="role" value="rider">Rider
+                            </label>
+                        </div>
+
+                        <span class="error" id="roleError"></span>
                     </div>
 
                     <div class="form-group">
@@ -74,7 +90,7 @@
 
                     <div class="form-group">
                         <label for="address">Address</label>
-                        <textarea id="address" name="address" rows="3" placeholder="Enter your address"></textarea>
+                        <textarea id="address" name="address" rows="3" placeholder="Enter your address" required></textarea>
                         <span class="error" id="addressError"></span>
                     </div>
 
@@ -86,11 +102,10 @@
                             <a href="login.php">Log in</a>
                         </p>
                     </div>
-
                 </form>
             </div>
         </div>
 
-        <script src="js\register.js"></script>
+        <script src="js/register.js"></script>
     </body>
-</html>                
+</html>

@@ -9,6 +9,7 @@ form.addEventListener("submit", function(event){
     let confirmPassword = document.getElementById("confirmPassword");
     let address = document.getElementById("address");
     let gender = document.querySelector('input[name="gender"]:checked');
+    let role = document.querySelector('input[name="role"]:checked');
 
     let valid = true;
 
@@ -39,43 +40,49 @@ form.addEventListener("submit", function(event){
     }
 
     //Password Validation
-    if(password.value ===""){
+    if(password.value === ""){
         showError(password, "passwordError", "Password is required.");
-        valid =false;
+        valid = false;
     }
-    else if(password.value.length <6){
-        showError(password,"passwordError", "Password must be at least 6 characters.");
+    else if(password.value.length < 6){
+        showError(password, "passwordError", "Password must be at least 6 characters.");
         valid = false;
     }
     else{
         showSuccess(password);
     }
 
-    //Confirm password Validation
-    if(confirmPassword.value ===""){
+    //Confirm Password Validation
+    if(confirmPassword.value === ""){
         showError(confirmPassword, "confirmPasswordError", "Please confirm your password.");
         valid = false;
     }
     else if(confirmPassword.value !== password.value){
-        showError(confirmPassword,"confirmPasswordError", "Password do not match.");
+        showError(confirmPassword, "confirmPasswordError", "Passwords do not match.");
         valid = false;
     }
     else{
         showSuccess(confirmPassword);
     }
 
+    //Role Validation
+    if(role === null){
+        document.getElementById("roleError").textContent = "Please select your role.";
+        valid = false;
+    }
+
     //Gender Validation
     if(gender === null){
-        document.getElementById("genderError").innerHTML = "Please select your gender.";
+        document.getElementById("genderError").textContent = "Please select your gender.";
         valid = false;
     }
 
     //Address Validation
-    if(address.value.trim() ===""){
-        showError(address,"addressError", "Address is required.");
+    if(address.value.trim() === ""){
+        showError(address, "addressError", "Address is required.");
         valid = false;
     }
-    else if (address.value.trim().length <10){
+    else if(address.value.trim().length < 10){
         showError(address, "addressError", "Address must be at least 10 characters.");
         valid = false;
     }
@@ -84,16 +91,14 @@ form.addEventListener("submit", function(event){
     }
 
     if(valid){
-        alert("Registration Successful!");
-        form.reset();
-        clearErrors();
+        form.submit();
     }
-});    
+});
 
 function showError(input, errorId, message) {
     input.classList.add("errorBorder");
     input.classList.remove("successBorder");
-    document.getElementById(errorId).innerHTML = message;
+    document.getElementById(errorId).textContent = message;
 }
 
 function showSuccess(input) {
@@ -104,13 +109,13 @@ function showSuccess(input) {
 function clearErrors() {
     let errors = document.querySelectorAll(".error");
 
-    errors.forEach(function (item) {
-        item.innerHTML = "";
+    errors.forEach(function(item) {
+        item.textContent = "";
     });
 
     let fields = document.querySelectorAll("input, textarea");
 
-    fields.forEach(function (field) {
+    fields.forEach(function(field) {
         field.classList.remove("errorBorder");
         field.classList.remove("successBorder");
     });
