@@ -1,222 +1,174 @@
-// PawNest Shop page JavaScript
+// shop.js - reads product cards from MySQL through an AJAX request to index.php.
 
-//  Get the things we need from the HTML
-const searchBox  = document.getElementById('search');
-const cartCount  = document.getElementById('cart-count');
-const minPrice   = document.getElementById('min-price');
-const maxPrice   = document.getElementById('max-price');
-const minText    = document.getElementById('min-text');
-const maxText    = document.getElementById('max-text');
-const applyBtn   = document.getElementById('apply-btn');
-const sortSelect = document.getElementById('sort');
-const grid       = document.getElementById('grid');
-const pagination = document.getElementById('pagination');
-const title      = document.getElementById('title');
-const count      = document.getElementById('count');
+var shopPage = document.getElementById("shop-page");
+var grid = document.getElementById("grid");
+var searchBox = document.getElementById("search");
+var minPrice = document.getElementById("min-price");
+var maxPrice = document.getElementById("max-price");
+var minText = document.getElementById("min-text");
+var maxText = document.getElementById("max-text");
+var applyButton = document.getElementById("apply-btn");
+var sortSelect = document.getElementById("sort");
+var countText = document.getElementById("count");
+var pagination = document.getElementById("pagination");
+var shopMessage = document.getElementById("shop-message");
+var ageButtons = document.querySelectorAll(".age-btn");
+var currentPage = 1;
+var searchTimer = null;
 
-const ageButtons = document.querySelectorAll('.age-btn');
-const addButtons = document.querySelectorAll('.add-btn');
-const cards      = document.querySelectorAll('.card');
+function selectedAge() {
+    var activeButton = document.querySelector(".age-btn.active");
+    return activeButton ? activeButton.dataset.age : "";
+}
 
-//  Variables that remember stuff
-let selectedAge = 'young';
-let cartItems = 0;
-let currentPage = 1;
-let matching = [];          // the cards that pass the filters, in the order shown
-const perPage = 9;          // cards on one page (3 full rows of 3)
+function selectedCategory() {
+    var selected = document.querySelector('input[name="category"]:checked');
+    return selected ? selected.value : "All";
+}
 
-
-//  1. Price sliders
-// Shows the price numbers under the sliders
 function showPrices() {
-  minText.innerHTML = Number(minPrice.value).toLocaleString();
-  maxText.innerHTML = Number(maxPrice.value).toLocaleString();
+    minText.textContent = Number(minPrice.value).toLocaleString();
+    maxText.textContent = Number(maxPrice.value).toLocaleString();
 }
 
-// When the Min slider moves
-function minSliderMoved() {
-  // Min should never be bigger than Max
-  if (Number(minPrice.value) > Number(maxPrice.value)) {
-    maxPrice.value = minPrice.value;
-  }
-  showPrices();
+function fixPriceRange(changed) {
+    if (Number(minPrice.value) > Number(maxPrice.value)) {
+        if (changed === "min") {
+            maxPrice.value = minPrice.value;
+        } else {
+            minPrice.value = maxPrice.value;
+        }
+    }
+    showPrices();
 }
 
-// When the Max slider moves
-function maxSliderMoved() {
-  // Max should never be smaller than Min
-  if (Number(maxPrice.value) < Number(minPrice.value)) {
-    minPrice.value = maxPrice.value;
-  }
-  showPrices();
+// Ask index.php for the matching product cards.
+async function loadProducts(pageNumber) {
+    currentPage = pageNumber;
+    shopMessage.textContent = "";
+
+    var parameters = new URLSearchParams();
+    parameters.set("scope", shopPage.dataset.scope);
+    parameters.set("category", selectedCategory());
+    parameters.set("min", minPrice.value);
+    parameters.set("max", maxPrice.value);
+    parameters.set("age", selectedAge());
+    parameters.set("q", searchBox.value.trim());
+    parameters.set("sort", sortSelect.value);
+    parameters.set("page", currentPage);
+
+    try {
+        var response = await fetch("index.php?action=ajax-shop-products&" + parameters.toString());
+        if (!response.ok) {
+            throw new Error("The products could not be loaded.");
+        }
+
+        var html = await response.text();
+        var temporary = document.createElement("div");
+        temporary.innerHTML = html;
+        var newGrid = temporary.querySelector("#grid");
+
+        if (!newGrid) {
+            throw new Error("The server sent an invalid product list.");
+        }
+
+        grid.parentNode.replaceChild(newGrid, grid);
+        grid = newGrid;
+        countText.textContent = grid.dataset.total;
+        showPagination(Number(grid.dataset.pages));
+    } catch (error) {
+        shopMessage.textContent = "Could not load products. Please try again.";
+    }
 }
 
-minPrice.addEventListener('input', minSliderMoved);
-maxPrice.addEventListener('input', maxSliderMoved);
+// Create the page links below the product cards.
+function showPagination(totalPages) {
+    pagination.innerHTML = "";
 
-
-//  2. Age buttons
-for (let i = 0; i < ageButtons.length; i++) {
-  ageButtons[i].addEventListener('click', function () {
-
-    // take "active" off all the age buttons
-    for (let j = 0; j < ageButtons.length; j++) {
-      ageButtons[j].classList.remove('active');
+    for (var i = 1; i <= totalPages; i++) {
+        var pageLink = document.createElement("a");
+        pageLink.href = "#";
+        pageLink.textContent = i;
+        if (i === currentPage) {
+            pageLink.classList.add("active");
+        }
+        pageLink.addEventListener("click", function (event) {
+            event.preventDefault();
+            loadProducts(Number(this.textContent));
+        });
+        pagination.appendChild(pageLink);
     }
-
-    // put "active" on the one we clicked
-    ageButtons[i].classList.add('active');
-    selectedAge = ageButtons[i].dataset.age;
-  });
 }
 
+// The card details come from MySQL. Only the selected product id is sent back.
+async function addToCart(productId, button) {
+    button.disabled = true;
+    try {
+        var result = await callAjax("index.php?action=ajax-cart-add", "POST", {
+            product_id: productId
+        });
 
-//  3. Filter the cards
-function filterCards() {
-  // find the ticked category radio (only Shop and Supplies have them)
-  let category = 'All';
-  const ticked = document.querySelector('input[name="category"]:checked');
-  if (ticked) {
-    category = ticked.value;
-  }
-  const min = Number(minPrice.value);
-  const max = Number(maxPrice.value);
-  const search = searchBox.value.toLowerCase();
-
-  // start with an empty list of matching cards
-  matching = [];
-
-  // look at the cards in the order they are on the page right now
-  const cardList = grid.querySelectorAll('.card');
-
-  // check every card one by one
-  for (let i = 0; i < cardList.length; i++) {
-    const card = cardList[i];
-    const price = Number(card.dataset.price);
-    let show = true;
-
-    if (price < min || price > max) {
-      show = false;
+        if (result.status === 201) {
+            shopMessage.textContent = "Item added to your cart.";
+            await showCartCount();
+        } else {
+            shopMessage.textContent = result.data.error || "Could not add this item.";
+            if (result.status === 401) {
+                goToLogin();
+            }
+        }
+    } catch (error) {
+        shopMessage.textContent = "Could not add this item. Please try again.";
     }
-    if (category !== 'All' && card.dataset.category !== category) {
-      show = false;
-    }
-    // supplies have no data-age, so only pets are checked by age
-    if (card.dataset.age && card.dataset.age !== selectedAge) {
-      show = false;
-    }
-    // (textContent is kept here: it reads only the words on the card)
-    if (!card.textContent.toLowerCase().includes(search)) {
-      show = false;
-    }
-
-    // remember the cards that passed
-    if (show) {
-      matching.push(card);
-    }
-  }
-
-  // Dogs, Cats and Supplies keep their own heading (data-fixed="yes")
-  if (title.dataset.fixed !== 'yes') {
-    if (category === 'All') {
-      title.innerHTML = 'Shop';
-    } else {
-      title.innerHTML = category;
-    }
-  }
-  count.innerHTML = matching.length;
-
-  // always go back to page 1 after filtering
-  currentPage = 1;
-  showPage();
+    button.disabled = false;
 }
 
-applyBtn.addEventListener('click', filterCards);
-searchBox.addEventListener('input', filterCards);
+minPrice.addEventListener("input", function () {
+    fixPriceRange("min");
+});
+maxPrice.addEventListener("input", function () {
+    fixPriceRange("max");
+});
 
+applyButton.addEventListener("click", function () {
+    loadProducts(1);
+});
 
-//  4. Pages (9 cards on each page)
-// Shows only the cards of the current page and builds the page numbers
-function showPage() {
-  const start = (currentPage - 1) * perPage;
-  const end = start + perPage;
+sortSelect.addEventListener("change", function () {
+    loadProducts(1);
+});
 
-  // hide every card first
-  const cardList = grid.querySelectorAll('.card');
-  for (let i = 0; i < cardList.length; i++) {
-    cardList[i].style.display = 'none';
-  }
+searchBox.addEventListener("input", function () {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function () {
+        loadProducts(1);
+    }, 300);
+});
 
-  // show only the matching cards that belong to this page
-  for (let i = start; i < end && i < matching.length; i++) {
-    matching[i].style.display = '';
-  }
-
-  // build the page numbers: 1, 2, 3 ...
-  const totalPages = Math.ceil(matching.length / perPage);
-  pagination.innerHTML = '';
-  for (let i = 1; i <= totalPages; i++) {
-    const link = document.createElement('a');
-    link.innerHTML = i;
-    if (i === currentPage) {
-      link.classList.add('active');
-    }
-    link.addEventListener('click', function () {
-      currentPage = i;
-      showPage();
+for (var i = 0; i < ageButtons.length; i++) {
+    ageButtons[i].addEventListener("click", function () {
+        for (var j = 0; j < ageButtons.length; j++) {
+            ageButtons[j].classList.remove("active");
+        }
+        this.classList.add("active");
+        loadProducts(1);
     });
-    pagination.appendChild(link);
-  }
 }
 
-
-//  5. Sort the cards
-function sortCards() {
-  const list = Array.from(cards);   // turn the cards into a normal list
-  const choice = sortSelect.value;
-
-  list.sort(function (a, b) {
-    if (choice === 'price-low') {
-      return Number(a.dataset.price) - Number(b.dataset.price);
-    }
-    if (choice === 'price-high') {
-      return Number(b.dataset.price) - Number(a.dataset.price);
-    }
-    return a.dataset.name.localeCompare(b.dataset.name);
-  });
-
-  // put the cards back into the grid in the new order
-  for (let i = 0; i < list.length; i++) {
-    grid.appendChild(list[i]);
-  }
-
-  // keep the matching cards in the new order and go back to page 1
-  const ordered = [];
-  const cardList = grid.querySelectorAll('.card');
-  for (let i = 0; i < cardList.length; i++) {
-    if (matching.includes(cardList[i])) {
-      ordered.push(cardList[i]);
-    }
-  }
-  matching = ordered;
-  currentPage = 1;
-  showPage();
+var categoryInputs = document.querySelectorAll('input[name="category"]');
+for (var i = 0; i < categoryInputs.length; i++) {
+    categoryInputs[i].addEventListener("change", function () {
+        loadProducts(1);
+    });
 }
 
-sortSelect.addEventListener('change', sortCards);
+document.addEventListener("click", function (event) {
+    var button = event.target.closest("#grid .add-btn");
+    if (button) {
+        addToCart(Number(button.dataset.productId), button);
+    }
+});
 
-
-//  6. Add to cart
-for (let i = 0; i < addButtons.length; i++) {
-  addButtons[i].addEventListener('click', function () {
-    cartItems++;
-    cartCount.innerHTML = cartItems;
-    cartCount.style.display = 'block';   // show the number
-  });
-}
-
-
-//  7. Run once when the page opens
 showPrices();
-filterCards();
-sortCards();
+showPagination(Number(grid.dataset.pages));
+loadProducts(1);

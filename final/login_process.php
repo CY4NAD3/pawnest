@@ -1,6 +1,7 @@
 <?php
-session_start();
-require_once __DIR__ . "/config.php";
+require_once __DIR__ . "/helpers.php";
+require_once __DIR__ . "/db.php";
+
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     header("Location: login.php");
     exit();
@@ -84,6 +85,21 @@ $_SESSION["role"] = $user["role"];
 
 mysqli_close($conn);
 
-header("Location: login_success.php");
-exit();
+//Redirect according to role
+if ($role === "customer") {
+    header("Location: customer.php");
+    exit();
+}
+elseif ($role === "seller") {
+    header("Location: sellerDashboard.php");
+    exit();
+}
+elseif ($role === "admin") {
+    header("Location: admin.php");
+    exit();
+}
+elseif ($role === "rider") {
+    header("Location: index.php?action=rider");
+    exit();
+}
 ?>
